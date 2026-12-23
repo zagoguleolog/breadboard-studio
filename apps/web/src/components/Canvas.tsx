@@ -1544,7 +1544,7 @@ export function Canvas() {
           </span>
         )}
       </div>
-      {(!design.boards.length || Object.values(view.sides).filter((s) => s === 'solder').length === 0) && !placing && (
+      {!design.boards.length && !placing && (
         <div className="canvas-empty">
           <p>The canvas is empty.</p>
           {/* The library only exists in 搭建, so 仿真 must not point at a panel that is not there. */}
