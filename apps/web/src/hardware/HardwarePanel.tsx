@@ -28,9 +28,9 @@ export function HardwarePanel() {
 
   return (
     <div className="sim-panel hardware" data-testid="hardware-panel">
-      <div className="panel-title">实机</div>
+      <div className="panel-title">Hardware</div>
       <p className="muted small">
-        用串口连接一块真板，看它打印什么。<b>这不是仿真</b>：真板的引脚接的是桌上的真元件，画布上模拟的 OLED 与传感器不在那个电路里，也无法暂停、单步或回放一颗真实 MCU。
+        Connect a real board over serial and see what it prints. <b>This is not a simulation</b>: the real board’s pins connect to real parts on your desk. The OLED and sensors simulated on the canvas are not in that circuit, and a real MCU cannot be paused, single-stepped or replayed.
       </p>
 
       {!support.supported && (
@@ -42,7 +42,7 @@ export function HardwarePanel() {
       <section className="sim-section">
         <div className="row">
           <label>
-            波特率
+            Baud rate
             <select
               value={baudRate}
               disabled={connected}
@@ -58,7 +58,7 @@ export function HardwarePanel() {
           </label>
           {connected ? (
             <button onClick={() => void useHardwareStore.getState().disconnect()} data-testid="hardware-disconnect">
-              断开
+              Disconnect
             </button>
           ) : (
             <button
@@ -67,14 +67,14 @@ export function HardwarePanel() {
               onClick={() => void useHardwareStore.getState().connect()}
               data-testid="hardware-connect"
             >
-              {status === 'connecting' ? '连接中…' : '连接串口…'}
+              {status === 'connecting' ? 'Connecting…' : 'Connect serial port…'}
             </button>
           )}
-          <button disabled={!connected} onClick={() => void useHardwareStore.getState().pulseReset()} title="拉低 EN 约 100 ms。只有带自动复位电路的开发板会响应；走原生 USB 口时没有这条电路" data-testid="hardware-reset">
-            复位
+          <button disabled={!connected} onClick={() => void useHardwareStore.getState().pulseReset()} title="Pulls EN low for about 100 ms. Only boards with an auto-reset circuit respond; a native USB port has no such circuit" data-testid="hardware-reset">
+            Reset
           </button>
           <button disabled={!lines.length} onClick={() => useHardwareStore.getState().clear()} data-testid="hardware-clear">
-            清空
+            Clear
           </button>
         </div>
         {error && (
@@ -86,11 +86,11 @@ export function HardwarePanel() {
 
       <section className="sim-section">
         <div className="sim-section-title">
-          串口输出 <span className="muted">{lines.length ? `${lines.length} 行` : ''}</span>
+          Serial output <span className="muted">{lines.length ? `${lines.length} lines` : ''}</span>
         </div>
         <div className="sim-serial hardware-console" ref={logRef} data-testid="hardware-console">
           {lines.length === 0 ? (
-            <p className="muted small">{connected ? '已连接，等待板子输出。' : '还没有连接。'}</p>
+            <p className="muted small">{connected ? 'Connected, waiting for output from the board.' : 'Not connected yet.'}</p>
           ) : (
             lines.map((line, i) => (
               <div key={`${line.atMs}-${i}`}>

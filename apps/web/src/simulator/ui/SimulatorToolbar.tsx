@@ -56,28 +56,28 @@ export function SimulatorToolbar() {
   };
 
   return (
-    <div className="tool-group sim-controls" role="group" aria-label="仿真">
+    <div className="tool-group sim-controls" role="group" aria-label="Simulate">
       {/* Labels collapse to the icon on narrow toolbars (see .sim-label in styles.css) so the toolbar stays on one row. */}
-      <button onClick={onRun} disabled={!can('run')} title="运行仿真" aria-label="运行" data-testid="sim-run">▶<span className="sim-label"> 运行</span></button>
-      <button onClick={() => void sim().pause()} disabled={!can('pause')} title="暂停" aria-label="暂停" data-testid="sim-pause">⏸<span className="sim-label"> 暂停</span></button>
-      <button onClick={() => void sim().step()} disabled={!can('step')} title="单步事件" aria-label="单步" data-testid="sim-step">⏭<span className="sim-label"> 单步</span></button>
-      <button onClick={() => void sim().reset()} disabled={!can('reset')} title="复位：重新准备同一程序" aria-label="复位" data-testid="sim-reset">↻<span className="sim-label"> 复位</span></button>
-      <button onClick={() => void sim().stop()} disabled={!can('stop')} title="停止并编辑：结束会话并允许编辑设计" aria-label="停止并编辑" data-testid="sim-stop">■<span className="sim-label"> 停止</span></button>
-      <span className={`sim-status sim-status-${status}`} title={`仿真状态：${STATUS_LABELS[status]}`} data-testid="sim-status">{STATUS_LABELS[status]}</span>
+      <button onClick={onRun} disabled={!can('run')} title="Run simulation" aria-label="Run" data-testid="sim-run">▶<span className="sim-label"> Run</span></button>
+      <button onClick={() => void sim().pause()} disabled={!can('pause')} title="Pause" aria-label="Pause" data-testid="sim-pause">⏸<span className="sim-label"> Pause</span></button>
+      <button onClick={() => void sim().step()} disabled={!can('step')} title="Step one event" aria-label="Step" data-testid="sim-step">⏭<span className="sim-label"> Step</span></button>
+      <button onClick={() => void sim().reset()} disabled={!can('reset')} title="Reset: prepare the same program again" aria-label="Reset" data-testid="sim-reset">↻<span className="sim-label"> Reset</span></button>
+      <button onClick={() => void sim().stop()} disabled={!can('stop')} title="Stop and edit: end the session and allow editing the design" aria-label="Stop and edit" data-testid="sim-stop">■<span className="sim-label"> Stop</span></button>
+      <span className={`sim-status sim-status-${status}`} title={`Simulation status: ${STATUS_LABELS[status]}`} data-testid="sim-status">{STATUS_LABELS[status]}</span>
       {(blockers.length > 0 || forceStarted) && (
         <>
-          <span className="sim-blockers" title={blockers.map((b) => b.message).join('\n') || '设计已修好；取消勾选后下次运行将恢复正常检查。'} data-testid="sim-blockers">
-            ⛔ {blockers.length} 项电气阻断{blockerCodes.length ? `（${blockerCodes.join('、')}）` : ''}
+          <span className="sim-blockers" title={blockers.map((b) => b.message).join('\n') || 'The design is fixed; untick this and the next run will restore the normal checks.'} data-testid="sim-blockers">
+            ⛔ {blockers.length} electrical blockers{blockerCodes.length ? ` (${blockerCodes.join(', ')})` : ''}
           </span>
-          <label className="toggle sim-force-toggle" title="仅用于调试：跳过“电源对地短路 / 电压冲突”的启动前检查。该开关只保存在本机浏览器里，不会写进设计文件。">
+          <label className="toggle sim-force-toggle" title="Debugging only: skips the pre-start check for power-to-ground shorts and voltage conflicts. This switch is stored only in this browser and is not written to the design file.">
             <input type="checkbox" checked={force} onChange={(e) => onToggleForce(e.target.checked)} data-testid="sim-force-start" />
-            仅调试：强制启动
+            Debug only: force start
           </label>
         </>
       )}
       {forceStarted && (
         <div className="sim-force-banner" role="alert" data-testid="sim-force-banner">
-          ⛔ 已强制启动仿真：设计存在电气错误（{blockerCodes.join('、') || 'power_ground_short / voltage_conflict'}），按此接线的真实电路可能损坏，仿真结果不可信。
+          ⛔ Simulation force-started: the design has electrical errors ({blockerCodes.join(', ') || 'power_ground_short / voltage_conflict'}). A real circuit wired this way may be damaged, and the simulation results cannot be trusted.
         </div>
       )}
     </div>

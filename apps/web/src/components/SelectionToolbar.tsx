@@ -23,14 +23,14 @@ function schemaProps(schema: Record<string, JsonValue> | undefined): [string, Re
 }
 
 function optionLabel(value: JsonValue): string {
-  if (value === 'inserted') return '已插卡';
-  if (value === 'empty') return '空卡槽';
-  if (value === 'white') return '白色';
-  if (value === 'blue') return '蓝色';
+  if (value === 'inserted') return 'Card inserted';
+  if (value === 'empty') return 'Empty card slot';
+  if (value === 'white') return 'White';
+  if (value === 'blue') return 'Blue';
   if (value === 60) return '0x3C';
   if (value === 61) return '0x3D';
-  if (value === 'active_high') return '高有效';
-  if (value === 'active_low') return '低有效';
+  if (value === 'active_high') return 'Active high';
+  if (value === 'active_low') return 'Active low';
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
@@ -57,7 +57,7 @@ function QuickConfig({
 
   return (
     <div className="selection-toolbar-config" data-testid="selection-toolbar-config">
-      <span className="selection-toolbar-label">快速调节</span>
+      <span className="selection-toolbar-label">Quick adjust</span>
       {quickProps.map(([key, prop]) => {
         const label = typeof prop.title === 'string' ? prop.title : key;
         const hint = typeof prop.description === 'string' ? prop.description : undefined;
@@ -68,7 +68,7 @@ function QuickConfig({
                 type="checkbox"
                 checked={config[key] === true}
                 disabled={disabled}
-                onChange={(e) => st.apply([{ op: 'update_property', id, path: `config.${key}`, value: e.target.checked }], '快速修改配置')}
+                onChange={(e) => st.apply([{ op: 'update_property', id, path: `config.${key}`, value: e.target.checked }], 'Quick config change')}
               />
               {label}
             </label>
@@ -84,7 +84,7 @@ function QuickConfig({
               disabled={disabled}
               onChange={(e) => {
                 const next = options.find((value) => JSON.stringify(value) === e.target.value);
-                if (next !== undefined) st.apply([{ op: 'update_property', id, path: `config.${key}`, value: next }], '快速修改配置');
+                if (next !== undefined) st.apply([{ op: 'update_property', id, path: `config.${key}`, value: next }], 'Quick config change');
               }}
             >
               {options.map((value) => {
@@ -122,36 +122,36 @@ export function SelectionToolbar({ model, selectedIds, position, onFlipBoard, on
       onPointerDown={(event) => event.stopPropagation()}
     >
       <span className="selection-toolbar-caption">
-        {selectedIds.length > 1 ? `已选 ${selectedIds.length} 个` : singleBoard ? '板件' : singleComponent ? '元件' : singleWire ? '导线' : '对象'}
+        {selectedIds.length > 1 ? `${selectedIds.length} selected` : singleBoard ? 'Board' : singleComponent ? 'Component' : singleWire ? 'Wire' : 'Object'}
       </span>
       {selectedIds.length > 1 && selectedComponents.length >= 2 && (
-        <button onClick={onOpenAutoWire} title="打开自动排线设置" data-testid="selection-toolbar-auto-wire">自动排线…</button>
+        <button onClick={onOpenAutoWire} title="Open auto-wire settings" data-testid="selection-toolbar-auto-wire">Auto-wire…</button>
       )}
       {(singleBoard || singleComponent) && (
-        <button onClick={st.rotateSelection} disabled={anyLocked} title="顺时针旋转 90°" data-testid="selection-toolbar-rotate">↻ 旋转</button>
+        <button onClick={st.rotateSelection} disabled={anyLocked} title="Rotate 90° clockwise" data-testid="selection-toolbar-rotate">↻ Rotate</button>
       )}
       {boardIsPerfboard && singleBoard && (
-        <button onClick={() => onFlipBoard(singleBoard.instance.id)} title="只翻转这块洞洞板的显示面" data-testid="selection-toolbar-flip">⇄ 翻面</button>
+        <button onClick={() => onFlipBoard(singleBoard.instance.id)} title="Flip only this perfboard’s displayed side" data-testid="selection-toolbar-flip">⇄ Flip</button>
       )}
       {singleWire && (
-        <label className="selection-toolbar-field" title="快速切换导线类型">
-          <span>走线</span>
+        <label className="selection-toolbar-field" title="Quickly switch wire type">
+          <span>Routing</span>
           <select
             value={singleWire.instance.route}
             disabled={Boolean(singleWire.instance.locked)}
-            onChange={(e) => st.apply([{ op: 'update_property', id: singleWire.instance.id, path: 'route', value: e.target.value }], '快速修改走线')}
+            onChange={(e) => st.apply([{ op: 'update_property', id: singleWire.instance.id, path: 'route', value: e.target.value }], 'Quick routing change')}
           >
-            <option value="flat">硬质跳线</option>
-            <option value="elevated">杜邦线</option>
+            <option value="flat">Rigid jumper</option>
+            <option value="elevated">Dupont wire</option>
           </select>
         </label>
       )}
       {singleComponent && (
         <QuickConfig id={singleComponent.instance.id} config={singleComponent.resolved.config} schema={singleComponent.def.config_schema} disabled={Boolean(singleComponent.instance.locked)} />
       )}
-      <button onClick={st.toggleLockSelection} title={allLocked ? '解锁选中对象' : '锁定选中对象'} data-testid="selection-toolbar-lock">{allLocked ? '解锁' : '锁定'}</button>
-      {(singleBoard || singleComponent) && <button onClick={st.duplicateSelection} disabled={anyLocked && Boolean(singleBoard)} title="复制选中对象" data-testid="selection-toolbar-duplicate">复制</button>}
-      <button className="danger" onClick={st.deleteSelection} disabled={anyLocked} title="删除选中对象" data-testid="selection-toolbar-delete">删除</button>
+      <button onClick={st.toggleLockSelection} title={allLocked ? 'Unlock selection' : 'Lock selection'} data-testid="selection-toolbar-lock">{allLocked ? 'Unlock' : 'Lock'}</button>
+      {(singleBoard || singleComponent) && <button onClick={st.duplicateSelection} disabled={anyLocked && Boolean(singleBoard)} title="Duplicate selection" data-testid="selection-toolbar-duplicate">Duplicate</button>}
+      <button className="danger" onClick={st.deleteSelection} disabled={anyLocked} title="Delete selection" data-testid="selection-toolbar-delete">Delete</button>
     </div>
   );
 }

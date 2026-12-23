@@ -61,8 +61,8 @@ export class WorkerBackend implements SimulationBackend {
       // deployment base, an absolute "/…" path would 404 under /breadboard-studio/.
       const worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = (event: MessageEvent<RuntimeMessage[] | RuntimeMessage>) => this.receive(event.data);
-      worker.onerror = (event: ErrorEvent) => this.fatal(event.message || '仿真 Worker 发生未捕获的错误');
-      worker.onmessageerror = () => this.fatal('仿真 Worker 发来的消息无法反序列化');
+      worker.onerror = (event: ErrorEvent) => this.fatal(event.message || 'An uncaught error occurred in the simulation worker');
+      worker.onmessageerror = () => this.fatal('A message from the simulation worker could not be deserialized');
       this.worker = worker;
     } catch (error) {
       this.startupError = error instanceof Error ? error.message : String(error);
@@ -72,12 +72,12 @@ export class WorkerBackend implements SimulationBackend {
   // ------------------------------------------------------------------ backend
 
   prepare(snapshot: SimulationSnapshot, program: ProgramAsset): Promise<void> {
-    if (!this.worker) return Promise.reject(this.unavailable(program, this.startupError ?? '浏览器不支持 module worker'));
+    if (!this.worker) return Promise.reject(this.unavailable(program, this.startupError ?? 'This browser does not support module workers'));
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pendingPrepare = null;
         this.terminate();
-        reject(this.unavailable(program, `仿真运行时在 ${PREPARE_TIMEOUT_MS / 1000} 秒内没有就绪`));
+        reject(this.unavailable(program, `The simulation runtime was not ready within ${PREPARE_TIMEOUT_MS / 1000} seconds`));
       }, PREPARE_TIMEOUT_MS);
       this.pendingPrepare = { resolve, reject, timer };
       this.post({ type: 'prepare', snapshot, program });
@@ -129,7 +129,7 @@ export class WorkerBackend implements SimulationBackend {
   /** Synchronous by contract: the controller does not await this. */
   dispose(): Promise<void> {
     this.disposed = true;
-    this.settlePrepare(this.unavailableDiagnostic('仿真会话已结束'));
+    this.settlePrepare(this.unavailableDiagnostic('The simulation session has ended'));
     this.terminate();
     visualBus.clear();
     this.listeners.clear();
@@ -169,8 +169,8 @@ export class WorkerBackend implements SimulationBackend {
   /** A dead worker: terminate, fail any pending prepare, tell the session. */
   private fatal(message: string): void {
     const detail = isFatalWorkerError(message)
-      ? `仿真运行时崩溃（${message}）：请点击“复位”重新开始一次会话。`
-      : `仿真 Worker 异常终止：${message}`;
+      ? `The simulation runtime crashed (${message}): click “Reset” to start a new session.`
+      : `The simulation worker terminated abnormally: ${message}`;
     this.terminate();
     const diagnostic = this.unavailableDiagnostic(detail);
     if (this.pendingPrepare) {
@@ -210,6 +210,6 @@ export class WorkerBackend implements SimulationBackend {
   }
 
   private unavailable(program: ProgramAsset, detail: string): SimBackendError {
-    return new SimBackendError(this.unavailableDiagnostic(`仿真运行时不可用：${detail}`, program));
+    return new SimBackendError(this.unavailableDiagnostic(`Simulation runtime unavailable: ${detail}`, program));
   }
 }

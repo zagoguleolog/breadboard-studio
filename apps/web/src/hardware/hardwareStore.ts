@@ -68,7 +68,7 @@ export const useHardwareStore = create<HardwareState>((set, get) => ({
       },
       onClosed: (reason) => {
         link = null;
-        set({ status: 'disconnected', ...(reason ? { error: `连接已断开：${reason}` } : {}) });
+        set({ status: 'disconnected', ...(reason ? { error: `Connection lost: ${reason}` } : {}) });
       }
     });
     try {
@@ -78,7 +78,7 @@ export const useHardwareStore = create<HardwareState>((set, get) => ({
       link = null;
       // A cancelled picker is the common case and is not an error worth shouting about.
       const message = (e as Error).message ?? String(e);
-      set({ status: 'disconnected', error: /No port selected|cancel/i.test(message) ? '没有选择串口。' : `连接失败：${message}` });
+      set({ status: 'disconnected', error: /No port selected|cancel/i.test(message) ? 'No serial port selected.' : `Connection failed: ${message}` });
     }
   },
 
@@ -95,7 +95,7 @@ export const useHardwareStore = create<HardwareState>((set, get) => ({
       await link.pulseReset();
       set({ error: null });
     } catch (e) {
-      set({ error: `复位失败：${(e as Error).message}` });
+      set({ error: `Reset failed: ${(e as Error).message}` });
     }
   },
 

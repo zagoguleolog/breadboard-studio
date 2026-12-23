@@ -15,7 +15,7 @@ export function SerialConsole() {
   }, [serial.length]);
   return (
     <div className="sim-serial" ref={ref} data-testid="sim-serial">
-      {serial.length === 0 && <span className="muted">串口输出会在程序运行时出现</span>}
+      {serial.length === 0 && <span className="muted">Serial output appears while the program runs</span>}
       {serial.map((line, i) => (
         <div key={i} className={`sim-serial-line ${line.stream}`}>
           <span className="muted">[{formatUs(line.atUs)}] {line.componentId}&gt; </span>

@@ -18,9 +18,11 @@ import xiaoEsp32s3Sense from './definitions/xiao_esp32s3_sense.json';
 import xiaoEsp32s3 from './definitions/xiao_esp32s3.json';
 import esp32s3DevkitGeneric from './definitions/esp32s3_devkit_generic.json';
 import esp32s3N16r8DualUsb from './definitions/esp32s3_n16r8_dual_usb.json';
+import esp32V2362 from './definitions/esp32_v2362.json';
 import oled096 from './definitions/oled_0_96_i2c.json';
 import oled096Ssd1315 from './definitions/oled_0_96_ssd1315_i2c.json';
 import oled091 from './definitions/oled_0_91_i2c.json';
+import oled096IicV30 from './definitions/oled_096_iic_v30.json';
 import ttp223 from './definitions/ttp223_module.json';
 import ttp224 from './definitions/ttp224_module.json';
 import sht41 from './definitions/sht41_breakout.json';
@@ -30,9 +32,11 @@ import sen66 from './definitions/sen66.json';
 import powerModule from './definitions/power_module_3v3.json';
 import resistor from './definitions/resistor_axial.json';
 import led from './definitions/led_5mm.json';
+import led5mmKit from './definitions/led_5mm_kit.json';
 import tft177St7735Spi from './definitions/tft_1_77_st7735_spi.json';
 import encoderKy040 from './definitions/encoder_ky040.json';
 import tactile6x6 from './definitions/tactile_6x6.json';
+import tactileButtonKit from './definitions/tactile_button_kit.json';
 import microSdAdapter from './definitions/micro_sd_adapter.json';
 
 export const CATALOG_ID = 'builtin';
@@ -44,9 +48,11 @@ const rawComponents: unknown[] = [
   xiaoEsp32s3,
   esp32s3DevkitGeneric,
   esp32s3N16r8DualUsb,
+  esp32V2362,
   oled096,
   oled096Ssd1315,
   oled091,
+  oled096IicV30,
   ttp223,
   ttp224,
   sht41,
@@ -56,9 +62,11 @@ const rawComponents: unknown[] = [
   powerModule,
   resistor,
   led,
+  led5mmKit,
   tft177St7735Spi,
   encoderKy040,
   tactile6x6,
+  tactileButtonKit,
   microSdAdapter
 ];
 

@@ -159,7 +159,7 @@ function ControlHit({ componentId, control, send }: ControlProps) {
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <title>{`${control.feature}（仿真控件）`}</title>
+      <title>{`${control.feature} (simulation control)`}</title>
     </rect>
   );
 }

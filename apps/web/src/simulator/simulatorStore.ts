@@ -67,7 +67,7 @@ const controller: SimulatorController = new SimulatorController({
 function report(result: CommandResult, label: string): void {
   if (result.ok) return;
   const message = 'diagnostic' in result && result.diagnostic ? result.diagnostic.message : result.reason;
-  useStore.getState().toast('error', `${label}失败：${message}`);
+  useStore.getState().toast('error', `${label} failed: ${message}`);
 }
 
 export const useSimulatorStore = create<SimulatorUiState>((set, get) => ({
@@ -80,19 +80,19 @@ export const useSimulatorStore = create<SimulatorUiState>((set, get) => ({
   async run(opts) {
     // A faulted session cannot be resumed; start a fresh one from the current design.
     if (controller.getState().status === 'faulted') await controller.stop();
-    report(await controller.run(useStore.getState().design, opts), '运行');
+    report(await controller.run(useStore.getState().design, opts), 'Run');
   },
   async pause() {
-    report(await controller.pause(), '暂停');
+    report(await controller.pause(), 'Pause');
   },
   async step() {
-    report(await controller.step(), '单步');
+    report(await controller.step(), 'Step');
   },
   async reset() {
-    report(await controller.reset(), '复位');
+    report(await controller.reset(), 'Reset');
   },
   async stop() {
-    report(await controller.stop(), '停止');
+    report(await controller.stop(), 'Stop');
   },
   setSpeed(speed) {
     controller.setSpeed(speed);
@@ -107,7 +107,7 @@ export const useSimulatorStore = create<SimulatorUiState>((set, get) => ({
     return controller.sendControl({ componentId, controlId, action: control.action, value });
   },
   async replay(entries) {
-    report(await controller.replay(useStore.getState().design, entries), '回放');
+    report(await controller.replay(useStore.getState().design, entries), 'Replay');
   },
   toggleBreakpoint(netId) {
     const current = get().breakpoints;
@@ -209,7 +209,7 @@ useStore.subscribe((state, previous) => {
 // Any design change invalidates a live session (stale snapshot) and reconciles editor drafts.
 useStore.subscribe((state, previous) => {
   if (state.design === previous.design) return;
-  if (controller.designChanged(state.design)) state.toast('info', '设计已修改，仿真会话已停止（快照过期）');
+  if (controller.designChanged(state.design)) state.toast('info', 'The design changed, so the simulation session was stopped (snapshot out of date)');
 
   const sim = useSimulatorStore.getState();
   const programs = state.design.programs ?? [];

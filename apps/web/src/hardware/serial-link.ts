@@ -34,14 +34,14 @@ export function detectSerialSupport(nav: unknown = typeof navigator === 'undefin
     return {
       supported: false,
       reason: 'no-api',
-      message: '这个浏览器没有 Web Serial：目前只有 Chrome、Edge 等 Chromium 系浏览器支持它，Firefox 与 Safari 都没有实现。'
+      message: 'This browser has no Web Serial: currently only Chromium-based browsers such as Chrome and Edge support it; Firefox and Safari do not implement it.'
     };
   }
   if (!secure) {
     return {
       supported: false,
       reason: 'insecure-context',
-      message: 'Web Serial 只在安全上下文里可用：请通过 https:// 或 http://localhost 打开本页。'
+      message: 'Web Serial is only available in a secure context: open this page via https:// or http://localhost.'
     };
   }
   return { supported: true };

@@ -146,7 +146,7 @@ describe('schema 1.2 migration', () => {
       visuals: [{ id: 'same', feature_label: '触摸区', kind: 'state', channel: 'b' }]
     });
     expect(duplicateId.ok).toBe(false);
-    expect(duplicateId.issues[0]!.message).toContain('重复的绑定 id');
+    expect(duplicateId.issues[0]!.message).toContain('duplicate binding id');
 
     expect(withSim({ driver: 'input.ttp223@1', pins: { OUT: 'out' }, controls: [{ id: 'touch', feature_label: '触摸区', action: 'touch', channel: 'touch' }] }).issues).toEqual([]);
     // Parametric definitions have no explicit pins; pin_meta carries the names.

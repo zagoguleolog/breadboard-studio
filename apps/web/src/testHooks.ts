@@ -88,7 +88,7 @@ export function installTestHooks(): void {
       const a = analysisOf(d);
       return { results: a.results, nets: a.connectivity.nets, summary: a.summary, hash: designHash(d) };
     },
-    apply: (ops) => useStore.getState().apply(ops as never, '测试'),
+    apply: (ops) => useStore.getState().apply(ops as never, 'Test'),
     importJson: (text) => useStore.getState().importJson(text),
     state: () => {
       const s = useStore.getState();

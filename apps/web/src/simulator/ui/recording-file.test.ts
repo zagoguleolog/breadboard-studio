@@ -19,7 +19,7 @@ describe('recording files', () => {
   it('names the part it could not read instead of failing vaguely', () => {
     const cases: [string, string][] = [
       ['{', 'JSON'],
-      ['[]', '对象'],
+      ['[]', 'object'],
       [JSON.stringify({ kind: 'something/else', entries: [] }), 'kind'],
       [JSON.stringify({ kind: 'breadboard-studio/recording@1' }), 'entries'],
       [JSON.stringify({ kind: 'breadboard-studio/recording@1', entries: [{ event: { componentId: 'a', controlId: 'b' } }] }), 'atUs'],

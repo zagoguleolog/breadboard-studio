@@ -699,7 +699,7 @@ function emitHop(ctx: Ctx, net: NetPlan, seg: Segment): boolean {
   const c = bestPair(ctx, sources, free);
   if (!c) return false;
   const kind: AutoWireBridge['kind'] = c.source.segment ? 'bridge' : 'feeder';
-  const label = kind === 'feeder' ? `${net.name} 馈线 → ${seg.board.instance.id} 电源轨` : `${net.name} 桥线 → ${seg.board.instance.id} 电源轨`;
+  const label = kind === 'feeder' ? `${net.name} feeder → ${seg.board.instance.id} power rail` : `${net.name} bridge → ${seg.board.instance.id} power rail`;
   const id = emitWire(ctx, net, c, label);
   absorb(ctx, net, c.source);
   ctx.reserved.add(c.target.address);
@@ -755,18 +755,18 @@ function sourcesFor(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): Tap[] | Auto
         const tap = holeTap(ctx, own);
         if (tap) return [tap];
       }
-      return { component: pc.instance.id, pin: pin.name, code: 'solder_pad_in_use', reason: `引脚 ${key} 所在焊盘 ${own ?? '未知'} 已经插有导线`, suggestion: '改用另一块空闲焊盘，或删除该焊盘上的旧线。' };
+      return { component: pc.instance.id, pin: pin.name, code: 'solder_pad_in_use', reason: `Pad ${own ?? 'unknown'} of pin ${key} already has a wire`, suggestion: 'Use another free pad, or remove the old wire on this pad.' };
     }
     const sources = accessibleHolesForPin(ctx.model, pc.instance.id, pin.name)
       .filter((h) => !ctx.reserved.has(h))
       .map((h) => holeTap(ctx, h))
       .filter((t): t is Tap => !!t);
     if (!sources.length) {
-      return { component: pc.instance.id, pin: pin.name, code: 'no_free_hole', reason: `引脚 ${key} 所在孔组没有空闲孔（被引脚占用、板体遮挡或已插线）`, suggestion: '移动元件使该引脚落在有空闲孔的列上，或手动改接。' };
+      return { component: pc.instance.id, pin: pin.name, code: 'no_free_hole', reason: `No free hole in the hole group of pin ${key} (occupied by pins, covered by a body, or already wired)`, suggestion: 'Move the component so this pin lands in a column with a free hole, or wire it manually.' };
     }
     return sources;
   }
-  if (terminalWired(ctx, key)) return { component: pc.instance.id, pin: pin.name, code: 'terminal_in_use', reason: `端子 ${key} 已经接有导线，但没有与主板 ${ctx.host.instance.id} 导通`, suggestion: '一个线缆端子只接一根线：删除旧线，或保留现有连接并忽略此项。' };
+  if (terminalWired(ctx, key)) return { component: pc.instance.id, pin: pin.name, code: 'terminal_in_use', reason: `Terminal ${key} already has a wire but is not connected to host ${ctx.host.instance.id}`, suggestion: 'A cable terminal takes only one wire: remove the old wire, or keep the existing connection and ignore this item.' };
   return [terminalTap(ctx, pc, pin)];
 }
 
@@ -787,8 +787,8 @@ function noTap(ctx: Ctx, m: Member): AutoWireSkip {
     component: m.pc.instance.id,
     pin: m.pin.name,
     code: 'net_no_free_tap',
-    reason: `网络 ${m.net.name}（主板 ${ctx.host.instance.id}.${m.net.hostPin}）没有可用的空闲孔或端子`,
-    suggestion: '给主板引脚所在列腾出空闲孔，或先手动把该网络引到电源轨。'
+    reason: `Net ${m.net.name} (host ${ctx.host.instance.id}.${m.net.hostPin}) has no free hole or terminal available`,
+    suggestion: 'Free a hole in the column of the host pin, or first route this net to a power rail manually.'
   };
 }
 
@@ -843,12 +843,12 @@ function allocateGpio(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): { pin: Pla
   const explicit = ctx.req.signal_pins?.[key];
   if (explicit) {
     const hp = pinOf(ctx.host, explicit);
-    if (!hp) throw new AutoWireError(`signal_pins：主板 ${ctx.host.instance.id} 没有引脚 "${explicit}"`);
-    if (!['gpio', 'analog', 'signal_in', 'signal_out', 'i2c_sda', 'i2c_scl'].includes(hp.meta.role)) throw new AutoWireError(`signal_pins：${ctx.host.instance.id}.${explicit} 的角色是 ${hp.meta.role}，不能作为信号引脚`);
+    if (!hp) throw new AutoWireError(`signal_pins: host ${ctx.host.instance.id} has no pin "${explicit}"`);
+    if (!['gpio', 'analog', 'signal_in', 'signal_out', 'i2c_sda', 'i2c_scl'].includes(hp.meta.role)) throw new AutoWireError(`signal_pins: ${ctx.host.instance.id}.${explicit} has role ${hp.meta.role}, so it cannot be used as a signal pin`);
     // `reserved` is a fact about the board, not a preference, so an explicit
     // request cannot override it: the wire would be buildable and still not work.
     if (hp.meta.reserved !== undefined) {
-      throw new AutoWireError(`signal_pins：${ctx.host.instance.id}.${explicit} 被板上的 ${hp.meta.reserved === 'psram' ? 'PSRAM' : 'Flash'} 占用，不能作为外接 GPIO${hp.meta.notes ? `（${hp.meta.notes}）` : ''}`);
+      throw new AutoWireError(`signal_pins: ${ctx.host.instance.id}.${explicit} is used by the on-board ${hp.meta.reserved === 'psram' ? 'PSRAM' : 'Flash'} and cannot serve as an external GPIO${hp.meta.notes ? ` (${hp.meta.notes})` : ''}`);
     }
     ctx.plannedGpios.add(pinKey(ctx.host.instance.id, hp.name));
     return { pin: hp, avoided: avoidWire(hp.meta) };
@@ -865,7 +865,7 @@ function allocateGpio(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): { pin: Pla
   const fallback = usable.filter((p) => avoidWire(p.meta)).sort((a, b) => rank(a) - rank(b));
   const chosen = normal[0] ?? fallback[0];
   if (!chosen) {
-    return { component: pc.instance.id, pin: pin.name, code: 'host_no_free_gpio', reason: `主板 ${ctx.host.instance.id} 没有空闲的 GPIO 可分配给 ${key}`, suggestion: '释放一个 GPIO，或用 signal_pins 指定引脚。' };
+    return { component: pc.instance.id, pin: pin.name, code: 'host_no_free_gpio', reason: `Host ${ctx.host.instance.id} has no free GPIO for ${key}`, suggestion: 'Free a GPIO, or specify a pin with signal_pins.' };
   }
   ctx.plannedGpios.add(pinKey(ctx.host.instance.id, chosen.name));
   return { pin: chosen, avoided: normal.length === 0 };
@@ -890,14 +890,14 @@ function pickHostPin(ctx: Ctx, candidates: PlacedPin[]): PlacedPin {
 
 function groundNet(ctx: Ctx): NetPlan | AutoWireSkip {
   const grounds = hostPinsByRole(ctx.host, ['ground']);
-  if (!grounds.length) return { component: ctx.host.instance.id, pin: '', code: 'host_no_ground', reason: `主板 ${ctx.host.instance.id} 没有 GND 引脚` };
+  if (!grounds.length) return { component: ctx.host.instance.id, pin: '', code: 'host_no_ground', reason: `Host ${ctx.host.instance.id} has no GND pin` };
   return netFor(ctx, 'GND', () => ({ key: 'GND', name: 'GND', kind: 'ground', hostPin: pickHostPin(ctx, grounds).name, color: 'black' }));
 }
 
 function powerNet(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): NetPlan | AutoWireSkip {
   const key = pinKey(pc.instance.id, pin.name);
   const volts = hostVoltages(ctx.host);
-  if (!volts.size) return { component: pc.instance.id, pin: pin.name, code: 'host_no_power', reason: `主板 ${ctx.host.instance.id} 没有带电压标注的电源输出引脚` };
+  if (!volts.size) return { component: pc.instance.id, pin: pin.name, code: 'host_no_power', reason: `Host ${ctx.host.instance.id} has no power output pin with a rated voltage` };
   const available = [...volts.keys()].sort((a, b) => a - b);
   const nominal = typeof pin.meta.voltage_v === 'number' ? pin.meta.voltage_v : null;
   const range = nominal !== null ? { min: nominal - 0.05, max: nominal + 0.05 } : supplyRange(pc);
@@ -905,29 +905,29 @@ function powerNet(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): NetPlan | Auto
   const fits = (v: number) => !range || (v >= range.min && v <= range.max);
   const preferred = ctx.req.supply_voltage_v;
   if (preferred !== undefined) {
-    if (!volts.has(preferred)) throw new AutoWireError(`主板 ${ctx.host.instance.id} 没有 ${voltageName(preferred)} 输出（可用：${available.map(voltageName).join(', ')}）`);
+    if (!volts.has(preferred)) throw new AutoWireError(`Host ${ctx.host.instance.id} has no ${voltageName(preferred)} output (available: ${available.map(voltageName).join(', ')})`);
     if (fits(preferred)) chosen = preferred;
   }
   if (chosen === null && range) {
     const ok = available.filter(fits);
     chosen = ok.includes(3.3) ? 3.3 : (ok[0] ?? null);
     if (chosen === null) {
-      return { component: pc.instance.id, pin: pin.name, code: 'supply_mismatch', reason: `${key} 允许 ${range.min.toFixed(2)}–${range.max.toFixed(2)} V，主板只有 ${available.map(voltageName).join('/')}`, suggestion: '使用电源模块或电平/电压转换后手动接线。' };
+      return { component: pc.instance.id, pin: pin.name, code: 'supply_mismatch', reason: `${key} allows ${range.min.toFixed(2)}–${range.max.toFixed(2)} V, but the host only provides ${available.map(voltageName).join('/')}`, suggestion: 'Use a power module or a level/voltage converter and wire it manually.' };
     }
   }
   if (chosen === null) {
     // Range unknown: fall back to 3.3 V (or the only supply) and flag it.
     chosen = available.includes(3.3) ? 3.3 : available.length === 1 ? available[0]! : null;
-    if (chosen === null) return { component: pc.instance.id, pin: pin.name, code: 'supply_ambiguous', reason: `${key} 的供电范围未知，而主板有多种电压（${available.map(voltageName).join('/')}）`, suggestion: '在 config.supply_voltage_v 填写范围，或用 supply_voltage_v 选项指定。' };
+    if (chosen === null) return { component: pc.instance.id, pin: pin.name, code: 'supply_ambiguous', reason: `The supply range of ${key} is unknown and the host has several voltages (${available.map(voltageName).join('/')})`, suggestion: 'Enter the range in config.supply_voltage_v, or set it with the supply_voltage_v option.' };
     ctx.results.push({
       severity: 'needs_review',
       code: 'auto_wire_supply_assumed',
       category: 'evidence',
-      message: `${key} 的允许供电范围未知，自动布线按 ${voltageName(chosen)} 接到 ${ctx.host.instance.id}`,
+      message: `The allowed supply range of ${key} is unknown; auto-wiring connected it to ${voltageName(chosen)} on ${ctx.host.instance.id}`,
       objects: [pc.instance.id],
       endpoints: [key],
       blocking: false,
-      suggestion: '查阅模块资料后在 config.supply_voltage_v 填写范围。'
+      suggestion: 'Check the module documentation and enter the range in config.supply_voltage_v.'
     });
   }
   const name = voltageName(chosen);
@@ -1025,16 +1025,16 @@ function assignI2cBuses(ctx: Ctx, peripherals: PlacedComponent[]): void {
       extraConfig.push({ sda: sda.name, scl: scl.name });
       ctx.configOps = ctx.configOps.filter((o) => !(o.op === 'update_property' && o.id === ctx.host.instance.id && o.path === 'config.i2c_buses'));
       ctx.configOps.push({ op: 'update_property', id: ctx.host.instance.id, path: 'config.i2c_buses', value: [...extraConfig] });
-      ctx.configChanges.push({ id: ctx.host.instance.id, path: 'config.i2c_buses', value: [...extraConfig], reason: `启用第 ${created.index + 1} 条 I²C 总线（SDA=${sda.name}, SCL=${scl.name}）以避免地址冲突` });
+      ctx.configChanges.push({ id: ctx.host.instance.id, path: 'config.i2c_buses', value: [...extraConfig], reason: `Enabled I²C bus ${created.index + 1} (SDA=${sda.name}, SCL=${scl.name}) to avoid an address conflict` });
       ctx.results.push({
         severity: 'needs_review',
         code: 'auto_wire_i2c_bus_added',
         category: 'interface',
-        message: `${pc.instance.id} 的地址 ${addr === null ? '未知' : hex(addr)} 在现有总线上已被占用，自动布线在 ${ctx.host.instance.id} 上启用第 ${created.index + 1} 条 I²C 总线：SDA=${sda.name}、SCL=${scl.name}`,
+        message: `Address ${addr === null ? 'unknown' : hex(addr)} of ${pc.instance.id} is already taken on the existing bus; auto-wiring enabled I²C bus ${created.index + 1} on ${ctx.host.instance.id}: SDA=${sda.name}, SCL=${scl.name}`,
         objects: [ctx.host.instance.id, pc.instance.id],
         endpoints: [pinKey(ctx.host.instance.id, sda.name), pinKey(ctx.host.instance.id, scl.name)],
         blocking: false,
-        suggestion: `固件需另建总线（如 Wire1.begin(${sda.name.replace(/^GPIO|^D/, '')}, ${scl.name.replace(/^GPIO|^D/, '')})）；确认这两个 GPIO 在你的板子上可用。`
+        suggestion: `The firmware must create a separate bus (e.g. Wire1.begin(${sda.name.replace(/^GPIO|^D/, '')}, ${scl.name.replace(/^GPIO|^D/, '')})); confirm these two GPIOs are available on your board.`
       });
       return created;
     };
@@ -1045,15 +1045,15 @@ function assignI2cBuses(ctx: Ctx, peripherals: PlacedComponent[]): void {
           if (b.addresses.has(o)) continue;
           effective = o;
           ctx.configOps.push({ op: 'update_property', id: pc.instance.id, path: 'config.i2c_address', value: o });
-          ctx.configChanges.push({ id: pc.instance.id, path: 'config.i2c_address', value: o, reason: `与 ${conflictWith.join('、') || '同总线器件'} 地址相同（${addr === null ? '未知' : hex(addr)}），改用地址选项 ${hex(o)}` });
+          ctx.configChanges.push({ id: pc.instance.id, path: 'config.i2c_address', value: o, reason: `Same address as ${conflictWith.join(', ') || 'another device on the bus'} (${addr === null ? 'unknown' : hex(addr)}); switched to address option ${hex(o)}` });
           ctx.results.push({
             severity: 'needs_review',
             code: 'auto_wire_i2c_address_changed',
             category: 'interface',
-            message: `${pc.instance.id} 与 ${conflictWith.join('、') || '同总线器件'} 地址相同，自动布线在设计中把它改为 ${hex(o)}（config.i2c_address）`,
+            message: `${pc.instance.id} has the same address as ${conflictWith.join(', ') || 'another device on the bus'}; auto-wiring changed it to ${hex(o)} in the design (config.i2c_address)`,
             objects: [pc.instance.id],
             blocking: false,
-            suggestion: `请把模块的地址跳线/电阻改到 ${hex(o)}，并在固件里使用该地址；否则实物仍会冲突。`
+            suggestion: `Set the address jumper/resistor on the module to ${hex(o)} and use that address in firmware; otherwise the physical build will still conflict.`
           });
           return b;
         }
@@ -1066,8 +1066,8 @@ function assignI2cBuses(ctx: Ctx, peripherals: PlacedComponent[]): void {
         component: pc.instance.id,
         pin: '',
         code: 'i2c_address_conflict',
-        reason: `与 ${conflictWith.join('、') || '已接线的器件'} 的 I²C 地址相同（${addr === null ? '未知' : hex(addr)}）：${policy === 'report' ? '按设置只报告不处理' : `${ctx.host.instance.id} 没有空闲的 I²C 总线，且该模块没有可用的其他地址`}`,
-        suggestion: '加 I²C 多路复用器（如 TCA9548A）、换用不同地址的模块，或用 i2c_conflicts 选项允许自动改地址/开新总线。'
+        reason: `Same I²C address as ${conflictWith.join(', ') || 'an already wired device'} (${addr === null ? 'unknown' : hex(addr)}): ${policy === 'report' ? 'reported only, per settings' : `${ctx.host.instance.id} has no free I²C bus and this module has no other usable address`}`,
+        suggestion: 'Add an I²C multiplexer (e.g. TCA9548A), use a module with a different address, or allow address changes or new buses with the i2c_conflicts option.'
       });
       continue;
     }
@@ -1087,11 +1087,11 @@ function signalNet(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): NetPlan | Aut
       severity: 'needs_review',
       code: 'auto_wire_avoid_pin_used',
       category: 'evidence',
-      message: `${key} 被分配到 ${ctx.host.instance.id}.${alloc.pin.name}（${alloc.pin.meta.notes ?? '目录建议避免自动使用'}），${ctx.req.signal_pins?.[key] ? '由 signal_pins 显式指定' : '因为没有其他空闲 GPIO'}`,
+      message: `${key} was assigned to ${ctx.host.instance.id}.${alloc.pin.name} (${alloc.pin.meta.notes ?? 'the catalog advises against automatic use'}), ${ctx.req.signal_pins?.[key] ? 'as requested by signal_pins' : 'because no other GPIO is free'}`,
       objects: [ctx.host.instance.id, pc.instance.id],
       endpoints: [key, pinKey(ctx.host.instance.id, alloc.pin.name)],
       blocking: false,
-      suggestion: '确认该引脚在你的固件里可用，或用 signal_pins 指定别的引脚。'
+      suggestion: 'Confirm this pin is usable in your firmware, or choose another with signal_pins.'
     });
   }
   const name = `${pc.instance.id}_${pin.name}`.toUpperCase().replace(/[^A-Z0-9_]/g, '_');
@@ -1118,22 +1118,22 @@ function classifyPin(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): Member | nu
     ctx.skipped.push({ component: pc.instance.id, pin: pin.name, code, reason, ...(suggestion ? { suggestion } : {}) });
     return null;
   };
-  if (pin.kind === 'pad') return skip('pin_pad', `${key} 是焊盘，不自动接线`);
-  if (meta.reserved !== undefined) return skip('pin_reserved', `${key} 被板上的 ${meta.reserved === 'psram' ? 'PSRAM' : 'Flash'} 占用，不能作为外接 GPIO${meta.notes ? `（${meta.notes}）` : ''}`, '换一根普通 GPIO；确认你的板子没有这颗存储器时，请改用对应型号的元件定义。');
-  if (meta.auto_wire === 'skip') return skip('pin_skip_hint', `${key} 在目录中标记为不自动接线${meta.notes ? `（${meta.notes}）` : ''}`);
-  if (meta.role === 'nc') return skip('pin_nc', `${key} 为 NC（不连接）`);
-  if (meta.role === 'passive') return skip('pin_passive', `${key} 是无源元件引脚，自动布线不知道它应接到哪个网络`, '手动接线，或在 net_intents 里声明后用普通 add_wire。');
-  if (meta.role === 'power_out') return skip('peripheral_power_out', `${key} 是电源输出，不会自动与主板电源并联`, '如需外部供电，请把电源模块作为主板单独执行自动布线。');
+  if (pin.kind === 'pad') return skip('pin_pad', `${key} is a solder pad and is not auto-wired`);
+  if (meta.reserved !== undefined) return skip('pin_reserved', `${key} is used by the on-board ${meta.reserved === 'psram' ? 'PSRAM' : 'Flash'} and cannot serve as an external GPIO${meta.notes ? ` (${meta.notes})` : ''}`, 'Use a regular GPIO. If your board does not have this memory chip, switch to the component definition of that model.');
+  if (meta.auto_wire === 'skip') return skip('pin_skip_hint', `${key} is marked in the catalog as not to be auto-wired${meta.notes ? ` (${meta.notes})` : ''}`);
+  if (meta.role === 'nc') return skip('pin_nc', `${key} is NC (not connected)`);
+  if (meta.role === 'passive') return skip('pin_passive', `${key} is a passive component pin; auto-wiring does not know which net it belongs to`, 'Wire it manually, or declare it in net_intents and use a regular add_wire.');
+  if (meta.role === 'power_out') return skip('peripheral_power_out', `${key} is a power output and is not automatically paralleled with the host supply`, 'For external power, run auto-wiring separately with the power module as host.');
   if (pc.def.category === 'mcu' && meta.role !== 'ground' && meta.auto_wire !== 'to_ground') {
-    return skip('peripheral_is_controller', `${pc.instance.id} 也是主控板，只自动共地；它的 ${pin.name}（${meta.role}）不会与 ${ctx.host.instance.id} 互连`, '两块主控之间的信号线请手动接，或分别以各自为主板布线。');
+    return skip('peripheral_is_controller', `${pc.instance.id} is also a controller, so only ground is shared automatically; its ${pin.name} (${meta.role}) is not connected to ${ctx.host.instance.id}`, 'Wire signals between two controllers manually, or run auto-wiring with each one as host.');
   }
   const existing = connectedHostPin(ctx, key);
-  if (existing) return skip('already_connected', `${key} 已经与 ${ctx.host.instance.id}.${existing} 导通`);
+  if (existing) return skip('already_connected', `${key} is already connected to ${ctx.host.instance.id}.${existing}`);
   let net: NetPlan | AutoWireSkip | null;
   if (meta.auto_wire === 'to_ground' || meta.role === 'ground') net = groundNet(ctx);
   else if (meta.auto_wire === 'to_power' || meta.role === 'power_in') net = powerNet(ctx, pc, pin);
   else if (['i2c_sda', 'i2c_scl', 'signal_out', 'signal_in', 'gpio', 'analog'].includes(meta.role) && !hostHasSignals(ctx)) {
-    return skip('host_power_only', `主板 ${ctx.host.instance.id} 没有 GPIO/I²C 引脚，只能自动连接电源和地`, '信号线请以主控板为主板再执行自动布线。');
+    return skip('host_power_only', `Host ${ctx.host.instance.id} has no GPIO/I²C pins, so only power and ground can be auto-wired`, 'For signal wires, run auto-wiring again with a controller as host.');
   } else if (meta.role === 'i2c_sda' || meta.role === 'i2c_scl') {
     const conflict = ctx.i2c.conflicts.get(pc.instance.id);
     if (conflict) {
@@ -1142,12 +1142,12 @@ function classifyPin(ctx: Ctx, pc: PlacedComponent, pin: PlacedPin): Member | nu
     }
     net = i2cNet(ctx, meta.role === 'i2c_sda' ? 'sda' : 'scl', ctx.i2c.busOf.get(pc.instance.id) ?? 0);
     if (!net) {
-      ctx.unresolved.push({ component: pc.instance.id, pin: pin.name, code: 'host_no_i2c', reason: `主板 ${ctx.host.instance.id} 没有 I²C（SDA/SCL）引脚定义`, suggestion: '在主板 config.i2c_sda_pin / i2c_scl_pin 指定，或手动接线。' });
+      ctx.unresolved.push({ component: pc.instance.id, pin: pin.name, code: 'host_no_i2c', reason: `Host ${ctx.host.instance.id} defines no I²C (SDA/SCL) pins`, suggestion: 'Set config.i2c_sda_pin / i2c_scl_pin on the host, or wire manually.' });
       return null;
     }
   } else if (['signal_out', 'signal_in', 'gpio', 'analog'].includes(meta.role)) net = signalNet(ctx, pc, pin);
   else {
-    ctx.unresolved.push({ component: pc.instance.id, pin: pin.name, code: 'pin_role_unknown', reason: `${key} 的引脚角色未知，无法决定接到哪里`, suggestion: '在元件定义 pin_meta 中填写 role。' });
+    ctx.unresolved.push({ component: pc.instance.id, pin: pin.name, code: 'pin_role_unknown', reason: `The pin role of ${key} is unknown, so there is no way to decide where to connect it`, suggestion: 'Fill in role in the pin_meta of the component definition.' });
     return null;
   }
   if ('code' in net) {
@@ -1168,7 +1168,7 @@ function classifyAll(ctx: Ctx, peripherals: PlacedComponent[]): Member[] {
   assignI2cBuses(ctx, peripherals);
   for (const pc of peripherals) {
     if (pc.instance.locked) {
-      ctx.skipped.push({ component: pc.instance.id, pin: '', code: 'component_locked', reason: `元件 ${pc.instance.id} 已锁定，跳过` });
+      ctx.skipped.push({ component: pc.instance.id, pin: '', code: 'component_locked', reason: `Component ${pc.instance.id} is locked; skipped` });
       continue;
     }
     const order = (p: PlacedPin) => (p.meta.role === 'ground' || p.meta.auto_wire === 'to_ground' ? 0 : p.meta.role === 'power_in' || p.meta.auto_wire === 'to_power' ? 1 : 2);
@@ -1316,7 +1316,7 @@ function planTreeGlobal(ctx: Ctx, est: Estimator, net: NetPlan, members: Member[
       }
     }
     exhaustive = complete;
-    notes.push(`${net.name}：${n} 个节点，${complete ? '穷举' : '时限内枚举'} ${count} 棵生成树`);
+    notes.push(`${net.name}: ${n} nodes, ${complete ? 'exhaustively enumerated' : 'enumerated within the time limit'} ${count} spanning trees`);
   }
   if (!best) {
     // Prim: grow from the host, always adding the cheapest feasible link.
@@ -1347,7 +1347,7 @@ function planTreeGlobal(ctx: Ctx, est: Estimator, net: NetPlan, members: Member[
       cost += bestPick.pair.cost + WIRE_COST_UM;
     }
     best = { cost, picks };
-    if (n > EXHAUSTIVE_TREE_NODES) notes.push(`${net.name}：${n} 个节点，超过穷举上限，使用最小生成树启发式`);
+    if (n > EXHAUSTIVE_TREE_NODES) notes.push(`${net.name}: ${n} nodes, above the exhaustive limit; using the minimum spanning tree heuristic`);
     exhaustive = false;
   }
   // Orient each edge so that `member` is the node further from the host (the pin being connected).
@@ -1470,7 +1470,7 @@ function powerOptions(ctx: Ctx, est: Estimator, net: NetPlan, members: Member[],
     if (ok) options.push({ active, keys: active.map((i) => segments[i]!.key), cost, mst });
   }
   options.sort((a, b) => a.cost - b.cost);
-  notes.push(`${net.name}：${S} 段电源轨${truncated ? `（共 ${all.length} 段，只取最近的）` : ''}，枚举 ${options.length} 种可行组合`);
+  notes.push(`${net.name}: ${S} power-rail segments${truncated ? ` (nearest of ${all.length} total)` : ''}, enumerated ${options.length} feasible combinations`);
   if (!options.length) return null;
   return { net, members, segments, options, tap, exhaustive: !truncated };
 }
@@ -1540,11 +1540,11 @@ function planPowerNets(ctx: Ctx, searches: PowerSearch[], notes: string[]): { li
       if (option) links.push(...powerLinks(ctx, s, option));
       else for (const m of s.members) ctx.unresolved.push(noTap(ctx, m));
     }
-    notes.push('电源轨：无冲突组合不可行，按网络逐个分配');
+    notes.push('Power rails: no conflict-free combination is feasible; assigning net by net');
     return { links, exhaustive: false };
   }
   const chosen: { cost: number; picks: PowerOption[] } = best;
-  if (searches.length > 1) notes.push(`电源轨：${searches.length} 个网络联合选段，检查 ${visited} 种组合${complete ? '' : '（达到上限）'}`);
+  if (searches.length > 1) notes.push(`Power rails: joint segment selection for ${searches.length} nets, checked ${visited} combinations${complete ? '' : ' (limit reached)'}`);
   const links: Link[] = [];
   searches.forEach((s, i) => links.push(...powerLinks(ctx, s, chosen.picks[i]!)));
   return { links, exhaustive: complete && searches.every((s) => s.exhaustive) };
@@ -1690,7 +1690,7 @@ function optimiseOrder(ctx: Ctx, links: Link[], deadline: number, notes: string[
     }
   }
   if (performance.now() < deadline) current = polish(ctx, order, current);
-  notes.push(`走线顺序：${passes} 轮拆线重排${converged ? '，已收敛' : '，达到时限'}`);
+  notes.push(`Routing order: ${passes} rip-up-and-reroute passes${converged ? ', converged' : ', time limit reached'}`);
   return { routed: current.routed, converged };
 }
 
@@ -1729,7 +1729,7 @@ function planGlobal(ctx: Ctx, members: Member[], notes: string[], deadline: numb
   for (const { link, c } of routed) {
     if (link.hop) {
       const seg = link.hop.segment;
-      const id = emitWire(ctx, link.net, c, link.hop.kind === 'feeder' ? `${link.net.name} 馈线 → ${seg.board.instance.id} 电源轨` : `${link.net.name} 桥线 → ${seg.board.instance.id} 电源轨`);
+      const id = emitWire(ctx, link.net, c, link.hop.kind === 'feeder' ? `${link.net.name} feeder → ${seg.board.instance.id} power rail` : `${link.net.name} bridge → ${seg.board.instance.id} power rail`);
       absorb(ctx, link.net, c.source);
       ctx.reserved.add(c.target.address);
       link.net.segments.add(seg.key);
@@ -1765,7 +1765,7 @@ function intentOps(ctx: Ctx, design: DesignDocument): Op[] {
     const base = id;
     while (usedIds.has(id)) id = `${base}_${n++}`;
     usedIds.add(id);
-    ops.push({ op: 'add_net_intent', net_intent: { id, name: net.name, endpoints, notes: `自动布线生成（主板 ${ctx.host.instance.id}）` } });
+    ops.push({ op: 'add_net_intent', net_intent: { id, name: net.name, endpoints, notes: `Generated by auto-wiring (host ${ctx.host.instance.id})` } });
   }
   return ops;
 }
@@ -1813,11 +1813,11 @@ function floatingPowerSources(ctx: Ctx, requested: Set<string>): RuleResult[] {
         severity: 'needs_review',
         code: 'auto_wire_power_source_floating',
         category: 'evidence',
-        message: `电源元件 ${pc.instance.id} 的 ${pin.name}（${voltageName(pin.meta.voltage_v)} 输出）没有接线，电源模块处于悬空状态`,
+        message: `${pin.name} (${voltageName(pin.meta.voltage_v)} output) of power component ${pc.instance.id} is not wired, so the power module is floating`,
         objects: [pc.instance.id],
         endpoints: [key],
         blocking: false,
-        suggestion: `如需外部供电：把 ${pin.name} 接到最近的 + 电源轨、模块的 GND 接到 − 轨（或用 bb autowire 把电源模块作为主板单独布线）。注意与主板 ${ctx.host.instance.id} 的输出并联供电是否安全需要你自行确认。`
+        suggestion: `For external power: connect ${pin.name} to the nearest + rail and the module GND to the − rail (or run bb autowire with the power module as host). You need to confirm yourself that paralleling it with the output of host ${ctx.host.instance.id} is safe.`
       });
     }
   }
@@ -1899,7 +1899,7 @@ function bundleElevatedFans(ctx: Ctx, notes: string[]): void {
       bundled++;
     });
   }
-  if (bundled) notes.push(`杜邦整束：${bundled} 根同源飞线加了错开的拐点（path_mode = manual，长度按折线计）`);
+  if (bundled) notes.push(`Dupont bundling: added staggered waypoints to ${bundled} wires from the same source (path_mode = manual; length follows the polyline)`);
 }
 
 // ---------------------------------------------------------------------------
@@ -1935,7 +1935,7 @@ function moveCandidates(design: DesignDocument, model: DesignModel, componentId:
       const next = col + dc;
       if (next < 1 || !board || !board.resolved.holes.has(`${row}${next}`)) continue;
       out.push({
-        change: `沿列方向挪 ${dc > 0 ? '+' : ''}${dc} 列（${anchor} → ${row}${next}）`,
+        change: `shift ${dc > 0 ? '+' : ''}${dc} column(s) (${anchor} → ${row}${next})`,
         from: `${instance.placement.board_id}.${anchor}`,
         to: `${instance.placement.board_id}.${row}${next}`,
         apply: (d) => {
@@ -1949,12 +1949,12 @@ function moveCandidates(design: DesignDocument, model: DesignModel, componentId:
   const pos = instance.placement.position_um;
   const out: MoveCandidate[] = [];
   for (const [dx, dy, label] of [
-    [0, -40_000, '上移 40 mm（靠近面包板）'],
-    [0, -30_000, '上移 30 mm（靠近面包板）'],
-    [0, -20_000, '上移 20 mm（靠近面包板）'],
-    [0, -10_000, '上移 10 mm（靠近面包板）'],
-    [-20_000, 0, '左移 20 mm'],
-    [20_000, 0, '右移 20 mm']
+    [0, -40_000, 'move up 40 mm (closer to the breadboard)'],
+    [0, -30_000, 'move up 30 mm (closer to the breadboard)'],
+    [0, -20_000, 'move up 20 mm (closer to the breadboard)'],
+    [0, -10_000, 'move up 10 mm (closer to the breadboard)'],
+    [-20_000, 0, 'move left 20 mm'],
+    [20_000, 0, 'move right 20 mm']
   ] as [number, number, string][]) {
     out.push({
       change: label,
@@ -2057,8 +2057,8 @@ function placementSuggestions(design: DesignDocument, catalog: Catalog, req: Aut
     result = consider(req.host, moveCandidates(design, model, req.host));
   }
   if (expired) {
-    plan.optimization.notes.push('重放置建议：时间预算耗尽，未返回建议；可增加 time_budget_ms 后重试。');
-    plan.results.push({ severity: 'info', category: 'wire', code: 'auto_wire_placement_budget_exhausted', message: '重放置搜索的时间预算已耗尽，未返回建议。', objects: [req.host], blocking: false });
+    plan.optimization.notes.push('Re-placement suggestions: time budget exhausted, none returned; increase time_budget_ms and retry.');
+    plan.results.push({ severity: 'info', category: 'wire', code: 'auto_wire_placement_budget_exhausted', message: 'The re-placement search ran out of time budget; no suggestion was returned.', objects: [req.host], blocking: false });
     return [];
   }
   return result ? [result.suggestion] : [];
@@ -2101,8 +2101,8 @@ export function planAutoWire(design: DesignDocument, catalog: Catalog, req: Auto
   const conn = buildConnectivity(model);
   const host = model.components.get(req.host);
   if (!host) {
-    if (design.boards.some((b) => b.id === req.host)) throw new AutoWireError(`"${req.host}" 是面包板；主板应是主控/电源等元件的 ID`);
-    throw new AutoWireError(`主板元件 "${req.host}" 不存在或无法解析`);
+    if (design.boards.some((b) => b.id === req.host)) throw new AutoWireError(`"${req.host}" is a board; the host must be the ID of a component such as a controller or power module`);
+    throw new AutoWireError(`Host component "${req.host}" does not exist or cannot be resolved`);
   }
   const ids = [...new Set(req.components)].filter((id) => id !== req.host);
   const peripherals: PlacedComponent[] = [];
@@ -2110,16 +2110,16 @@ export function planAutoWire(design: DesignDocument, catalog: Catalog, req: Auto
   for (const id of ids) {
     const pc = model.components.get(id);
     if (pc) peripherals.push(pc);
-    else if (design.boards.some((b) => b.id === id)) skipped.push({ component: id, pin: '', code: 'board_ignored', reason: `${id} 是面包板，自动布线只处理元件` });
-    else throw new AutoWireError(`元件 "${id}" 不存在或无法解析`);
+    else if (design.boards.some((b) => b.id === id)) skipped.push({ component: id, pin: '', code: 'board_ignored', reason: `${id} is a board; auto-wiring only handles components` });
+    else throw new AutoWireError(`Component "${id}" does not exist or cannot be resolved`);
   }
-  if (!peripherals.length) throw new AutoWireError('没有可布线的外设元件（至少选择一个除主板外的元件）');
+  if (!peripherals.length) throw new AutoWireError('No peripheral components to wire (select at least one component besides the host)');
   for (const [key, hostPin] of Object.entries(req.signal_pins ?? {})) {
     const parsed = parseAddress(key);
     const pc = parsed ? peripherals.find((p) => p.instance.id === parsed.owner) : undefined;
-    if (!parsed || !pc) throw new AutoWireError(`signal_pins："${key}" 不是本次外设的 component.pin`);
-    if (!pinOf(pc, parsed.name)) throw new AutoWireError(`signal_pins：元件 ${pc.instance.id} 没有引脚 "${parsed.name}"`);
-    if (!pinOf(host, hostPin)) throw new AutoWireError(`signal_pins：主板 ${host.instance.id} 没有引脚 "${hostPin}"`);
+    if (!parsed || !pc) throw new AutoWireError(`signal_pins: "${key}" is not a component.pin of the selected peripherals`);
+    if (!pinOf(pc, parsed.name)) throw new AutoWireError(`signal_pins: component ${pc.instance.id} has no pin "${parsed.name}"`);
+    if (!pinOf(host, hostPin)) throw new AutoWireError(`signal_pins: host ${host.instance.id} has no pin "${hostPin}"`);
   }
   // Nearest peripherals first, so buses chain outward from the host.
   const hostCentre = centre(host);
@@ -2163,11 +2163,11 @@ export function planAutoWire(design: DesignDocument, catalog: Catalog, req: Auto
   const ops: Op[] = [...ctx.configOps, ...ctx.wires, ...((req.net_intents ?? true) ? intentOps(ctx, design) : [])];
   const results: RuleResult[] = [...ctx.results, ...floatingPowerSources(ctx, new Set(req.components))];
   for (const u of ctx.unresolved) {
-    results.push({ severity: 'warning', code: 'auto_wire_unresolved', category: 'wire', message: `自动布线未能连接 ${u.component}${u.pin ? `.${u.pin}` : ''}：${u.reason}`, objects: [u.component], endpoints: u.pin ? [terminalAddress(u.component, u.pin)] : [], blocking: false, ...(u.suggestion ? { suggestion: u.suggestion } : {}) });
+    results.push({ severity: 'warning', code: 'auto_wire_unresolved', category: 'wire', message: `Auto-wiring could not connect ${u.component}${u.pin ? `.${u.pin}` : ''}: ${u.reason}`, objects: [u.component], endpoints: u.pin ? [terminalAddress(u.component, u.pin)] : [], blocking: false, ...(u.suggestion ? { suggestion: u.suggestion } : {}) });
   }
   for (const s of ctx.skipped) {
     if (s.code === 'already_connected' || s.code === 'pin_nc' || s.code === 'board_ignored') continue;
-    results.push({ severity: 'info', code: 'auto_wire_skipped', category: 'wire', message: `自动布线跳过 ${s.component}${s.pin ? `.${s.pin}` : ''}：${s.reason}`, objects: [s.component], endpoints: s.pin ? [terminalAddress(s.component, s.pin)] : [], blocking: false, ...(s.suggestion ? { suggestion: s.suggestion } : {}) });
+    results.push({ severity: 'info', code: 'auto_wire_skipped', category: 'wire', message: `Auto-wiring skipped ${s.component}${s.pin ? `.${s.pin}` : ''}: ${s.reason}`, objects: [s.component], endpoints: s.pin ? [terminalAddress(s.component, s.pin)] : [], blocking: false, ...(s.suggestion ? { suggestion: s.suggestion } : {}) });
   }
   const flat = [...ctx.connections, ...ctx.bridges].filter((w) => w.route === 'flat').length;
   const dupont = ctx.connections.length + ctx.bridges.length - flat;
@@ -2182,15 +2182,15 @@ export function planAutoWire(design: DesignDocument, catalog: Catalog, req: Auto
   };
   const mm = (um: number) => `${(um / 1000).toFixed(1)} mm`;
   const optText = globalObjective === null
-    ? `贪心规划，目标值 ${mm(ctx.objective)}`
+    ? `Greedy plan, objective ${mm(ctx.objective)}`
     : chosen === greedy
-      ? `全局搜索（${optimization.elapsed_ms} ms）未优于贪心：目标值 ${mm(greedy.objective)} vs ${mm(globalObjective)}，保留贪心结果`
-      : `全局优化（${optimization.elapsed_ms} ms，${exhaustive ? '拓扑与电源轨组合已穷举、顺序搜索已收敛' : '部分启发式'}）：目标值 ${mm(globalObjective)}，贪心 ${mm(greedy.objective)}，${globalObjective < greedy.objective ? `改善 ${(((greedy.objective - globalObjective) / Math.max(greedy.objective, 1)) * 100).toFixed(1)}%` : '贪心结果已是搜索到的最优'}`;
+      ? `Global search (${optimization.elapsed_ms} ms) did not beat greedy: objective ${mm(greedy.objective)} vs ${mm(globalObjective)}; kept the greedy result`
+      : `Global optimization (${optimization.elapsed_ms} ms, ${exhaustive ? 'topology and power-rail combinations exhausted, order search converged' : 'partly heuristic'}): objective ${mm(globalObjective)}, greedy ${mm(greedy.objective)}, ${globalObjective < greedy.objective ? `improved ${(((greedy.objective - globalObjective) / Math.max(greedy.objective, 1)) * 100).toFixed(1)}%` : 'greedy was already the best found'}`;
   results.push({
     severity: 'info',
     code: 'auto_wire_summary',
     category: 'wire',
-    message: `自动布线（主板 ${host.instance.id}）：生成 ${ctx.connections.length} 根连接线、${ctx.bridges.length} 根馈线/桥线（硬跳线 ${flat}、杜邦线 ${dupont}）；${ctx.unresolved.length} 个引脚未能连接，${ctx.skipped.length} 个跳过。${optText}。目标值 = 走线长度 + 拐弯/杜邦线/线数惩罚，按目录引脚角色生成，不是电气仿真结果。`,
+    message: `Auto-wiring (host ${host.instance.id}): created ${ctx.connections.length} connection wires and ${ctx.bridges.length} feeder/bridge wires (rigid jumpers ${flat}, Dupont ${dupont}); ${ctx.unresolved.length} pins not connected, ${ctx.skipped.length} skipped. ${optText}. Objective = wire length + penalties for bends, Dupont wires and wire count; generated from catalog pin roles, not an electrical simulation.`,
     objects: [host.instance.id, ...peripherals.map((p) => p.instance.id)],
     blocking: false
   });
@@ -2204,10 +2204,10 @@ export function planAutoWire(design: DesignDocument, catalog: Catalog, req: Auto
         severity: 'info',
         code: 'auto_wire_placement_suggestion',
         category: 'wire',
-        message: `重放置建议（仅建议，未改动设计）：把 ${s.component} ${s.change}——重排后总长 ${(s.total_length_after_um / 1000).toFixed(0)} mm（原 ${(planStats(plan).total_length / 1000).toFixed(0)} mm）、杜邦 ${s.dupont_after} 根，数字来自完整重排`,
+        message: `Re-placement suggestion (advisory only; the design was not changed): ${s.component}: ${s.change}. Total length after rerouting ${(s.total_length_after_um / 1000).toFixed(0)} mm (was ${(planStats(plan).total_length / 1000).toFixed(0)} mm), ${s.dupont_after} Dupont wires; figures come from a full reroute`,
         objects: [s.component],
         blocking: false,
-        suggestion: '确认元件位置合理后手动挪动，再重跑自动布线。'
+        suggestion: 'Check that the new position makes sense, move the component manually, then rerun auto-wiring.'
       });
     }
   }

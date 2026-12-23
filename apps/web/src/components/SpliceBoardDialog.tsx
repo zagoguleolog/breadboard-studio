@@ -26,52 +26,49 @@ export function SpliceBoardDialog({ onClose, onCreate }: { onClose: () => void; 
   return (
     <div className="model-detail-layer" onPointerDown={onClose} data-testid="splice-board-layer">
       <article className="model-detail-card" role="dialog" aria-modal="false" aria-labelledby="splice-board-title" onPointerDown={(e) => e.stopPropagation()} data-testid="splice-board-card">
-        <button className="model-detail-close" onClick={onClose} aria-label="关闭" title="关闭">×</button>
+        <button className="model-detail-close" onClick={onClose} aria-label="Close" title="Close">×</button>
         <div className="model-detail-body">
-          <span className="model-kind">面包板</span>
-          <h2 id="splice-board-title">拼装面包板</h2>
+          <span className="model-kind">Breadboard</span>
+          <h2 id="splice-board-title">Assemble breadboard</h2>
           <p className="muted">
-            用元件库里<b>可拼接</b>的标准件拼：每块 <code>breadboard_400_terminal</code> 是 {MODULE_COLUMNS} 列 × {MODULE_ROWS} 行、
-            本身<b>不带电源轨</b>；电源用独立的 <code>breadboard_power_strip_25</code>（+/−，各 25 孔）
-            拼在整块的上下两侧。横向按 <code>right</code>、纵向按 <code>bottom</code> 自动对齐孔距吸附。
-            拼出来的每一块都是独立的标准件，可以单独选中、挪走或删掉。
+            Build it from the <b>joinable</b> standard parts in the library: each <code>breadboard_400_terminal</code> is {MODULE_COLUMNS} columns × {MODULE_ROWS} rows and by itself has <b>no power rails</b>; power comes from separate <code>breadboard_power_strip_25</code> (+/−, 25 holes each) joined above and below the whole block. Parts snap to hole pitch automatically, horizontally on the <code>right</code> side and vertically on the <code>bottom</code>. Each assembled piece is an independent standard part that you can select, move or delete on its own.
           </p>
           <div className="board-form">
             <label className="field">
-              <span>横向几块（每块 {MODULE_COLUMNS} 列）</span>
+              <span>Boards across ({MODULE_COLUMNS} columns each)</span>
               <select value={across} onChange={(e) => setAcross(Number(e.target.value))} data-testid="splice-across">
                 {range(SPLICE_LIMITS.across.min, SPLICE_LIMITS.across.max).map((n) => (
-                  <option key={n} value={n}>{n} 块 · {n * MODULE_COLUMNS} 列</option>
+                  <option key={n} value={n}>{n} boards · {n * MODULE_COLUMNS} columns</option>
                 ))}
               </select>
             </label>
             <label className="field">
-              <span>纵向几块（每块 {MODULE_ROWS} 行）</span>
+              <span>Boards down ({MODULE_ROWS} rows each)</span>
               <select value={down} onChange={(e) => setDown(Number(e.target.value))} data-testid="splice-down">
                 {range(SPLICE_LIMITS.down.min, SPLICE_LIMITS.down.max).map((n) => (
-                  <option key={n} value={n}>{n} 块 · {n * MODULE_ROWS} 行</option>
+                  <option key={n} value={n}>{n} boards · {n * MODULE_ROWS} rows</option>
                 ))}
               </select>
             </label>
             <label className="inline-check">
               <input type="checkbox" checked={sideStrips} onChange={(e) => setSideStrips(e.target.checked)} data-testid="splice-side-strips" />
-              上下两侧各拼一条电源条（每列 {SPLICE_STRIP_ID.replace('breadboard_', '')}，+/− 各 25 孔）
+              Add a power strip on the top and bottom (each column {SPLICE_STRIP_ID.replace('breadboard_', '')}, +/− 25 holes each)
             </label>
           </div>
           <dl className="model-facts">
-            <div><dt>成品接线区</dt><dd>{summary.columns} 列 × {summary.rows} 行</dd></div>
-            <div><dt>用件</dt><dd>{summary.modules} 块中间接线板{summary.strips ? ` + ${summary.strips} 条电源条` : '（不含电源）'}</dd></div>
-            <div><dt>总孔数</dt><dd>{holes}</dd></div>
-            <div><dt>落库操作</dt><dd>{plan.length} × add_board（自动吸附）</dd></div>
+            <div><dt>Resulting wiring area</dt><dd>{summary.columns} columns × {summary.rows} rows</dd></div>
+            <div><dt>Parts used</dt><dd>{summary.modules} terminal boards{summary.strips ? ` + ${summary.strips} power strips` : ' (no power)'}</dd></div>
+            <div><dt>Total holes</dt><dd>{holes}</dd></div>
+            <div><dt>Operations</dt><dd>{plan.length} × add_board (auto-snap)</dd></div>
           </dl>
           <p className="muted" style={{ fontSize: 11 }}>
-            横向两块之间会隔出板子本身的塑料边（约 3 个孔距），不会真的连成 60 个连续孔号 —— 那是两块板。
-            {shown.sideStrips && ' 电源条只拼在最上和最下，中间不夹电源。'}
+            Side-by-side boards are separated by their own plastic edges (about 3 hole pitches), so they do not form 60 continuous hole columns — they are two boards.
+            {shown.sideStrips && ' Power strips are added only at the very top and bottom, with none in between.'}
           </p>
         </div>
         <div className="model-detail-actions">
-          <button onClick={onClose}>取消</button>
-          <button className="primary" onClick={() => onCreate(spec)} data-testid="splice-create">拼出来</button>
+          <button onClick={onClose}>Cancel</button>
+          <button className="primary" onClick={() => onCreate(spec)} data-testid="splice-create">Assemble</button>
         </div>
       </article>
     </div>

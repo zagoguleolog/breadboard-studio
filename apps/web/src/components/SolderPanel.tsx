@@ -47,18 +47,18 @@ export function SolderPanel() {
 
   const statusText = (() => {
     if (!hs) return null;
-    if (hs.bridges.length) return `已桥接（${hs.bridges.join('、')}）`;
-    if (hs.status === 'occupied') return hs.component_id && hs.pin ? `已焊（${hs.component_id}.${hs.pin}）` : '已焊';
-    if (hs.wires.length) return `已接线（${hs.wires.join('、')}）`;
-    if (hs.status === 'blocked') return '被板体遮挡';
-    return '空闲';
+    if (hs.bridges.length) return `Bridged (${hs.bridges.join(', ')})`;
+    if (hs.status === 'occupied') return hs.component_id && hs.pin ? `Soldered (${hs.component_id}.${hs.pin})` : 'Soldered';
+    if (hs.wires.length) return `Wired (${hs.wires.join(', ')})`;
+    if (hs.status === 'blocked') return 'Blocked by part body';
+    return 'Free';
   })();
 
   return (
     <div className="panel-body" data-testid="solder-panel">
       {selectedHole && holeOnPerfboard && (
         <section className="panel-section" data-testid="solder-selected">
-          <h3>选中焊盘</h3>
+          <h3>Selected pad</h3>
           <div className="solder-hole-head">
             <strong>{selectedHole}</strong>
             <span className={`solder-status solder-status-${hs?.status ?? 'free'}`}>{statusText}</span>
@@ -70,24 +70,24 @@ export function SolderPanel() {
               onClick={() => select([hs.component_id!])}
               data-testid="solder-occupier"
             >
-              占用者：{hs.component_id}.{hs.pin ?? '?'}（点击选中元件）
+              Occupied by: {hs.component_id}.{hs.pin ?? '?'} (click to select the component)
             </button>
           )}
           <div className="solder-actions">
-            <button onClick={() => { setTool('wire'); setWireDraft({ from: { hole: selectedHole } }); }}>从此孔开始接线</button>
-            <button onClick={() => { select([]); selectHole(null); }}>清除选中</button>
+            <button onClick={() => { setTool('wire'); setWireDraft({ from: { hole: selectedHole } }); }}>Start wire from this hole</button>
+            <button onClick={() => { select([]); selectHole(null); }}>Clear selection</button>
           </div>
         </section>
       )}
 
       <section className="panel-section" data-testid="solder-progress">
-        <h3>焊接进度</h3>
+        <h3>Soldering progress</h3>
         {pads.length === 0 ? (
-          <p className="solder-empty">没有元件插在洞洞板上。</p>
+          <p className="solder-empty">No components are inserted into a perfboard.</p>
         ) : (
           <>
             <div className="solder-progress-row">
-              <span>{solderedCount}/{pads.length} 引脚已连接</span>
+              <span>{solderedCount}/{pads.length} pins connected</span>
               <span>{Math.round((solderedCount / pads.length) * 100)}%</span>
             </div>
             <div className="solder-progress-bar" role="progressbar" aria-valuenow={solderedCount} aria-valuemin={0} aria-valuemax={pads.length}>
@@ -98,9 +98,9 @@ export function SolderPanel() {
       </section>
 
       <section className="panel-section" data-testid="solder-pending">
-        <h3>待焊清单{solderedCount < pads.length ? `（${pads.length - solderedCount}）` : ''}</h3>
+        <h3>To solder{solderedCount < pads.length ? ` (${pads.length - solderedCount})` : ''}</h3>
         {pending.length === 0 ? (
-          <p className="solder-empty">{pads.length ? '全部引脚都已连接。' : '把元件插到洞洞板上，清单会出现在这里。'}</p>
+          <p className="solder-empty">{pads.length ? 'All pins are connected.' : 'Insert components into a perfboard and the list will appear here.'}</p>
         ) : (
           <ul className="solder-list">
             {pending.map((x) => (
@@ -108,7 +108,7 @@ export function SolderPanel() {
                 <button
                   className="solder-link"
                   onClick={() => { select([x.comp]); selectHole(x.hole); }}
-                  title="定位并高亮该焊盘与该元件"
+                  title="Locate and highlight this pad and its component"
                   data-testid={`solder-pending-${x.comp}-${x.pin}`}
                 >
                   {x.compName}.{x.pin} → {x.hole}
@@ -120,24 +120,24 @@ export function SolderPanel() {
       </section>
 
       <section className="panel-section" data-testid="solder-bridges">
-        <h3>焊锡桥{bridges.length ? `（${bridges.length}）` : ''}</h3>
+        <h3>Solder bridges{bridges.length ? ` (${bridges.length})` : ''}</h3>
         {bridges.length === 0 ? (
-          <p className="solder-empty">还没有焊锡桥。切到「焊接」工具，拖动两个相邻焊盘建立桥接。</p>
+          <p className="solder-empty">No solder bridges yet. Switch to the “Solder” tool and drag between two adjacent pads to bridge them.</p>
         ) : (
           <ul className="solder-list">
             {bridges.map((b) => {
               const rb = model.bridges.get(b.id);
               return (
                 <li key={b.id}>
-                  <button className="solder-link" onClick={() => { select([]); selectHole(b.a); }} title="定位并高亮桥接的一端">
+                  <button className="solder-link" onClick={() => { select([]); selectHole(b.a); }} title="Locate and highlight one end of the bridge">
                     {b.a} ↔ {b.b}
-                    {rb && !rb.adjacent ? '（跨接）' : ''}
+                    {rb && !rb.adjacent ? ' (non-adjacent)' : ''}
                   </button>
                   <button
                     className="solder-remove"
-                    onClick={() => apply([{ op: 'remove_solder_bridge', id: b.id }] as Op[], '拆除焊锡桥')}
-                    title="拆除这根焊锡桥"
-                    aria-label={`拆除焊锡桥 ${b.a} ↔ ${b.b}`}
+                    onClick={() => apply([{ op: 'remove_solder_bridge', id: b.id }] as Op[], 'Remove solder bridge')}
+                    title="Remove this solder bridge"
+                    aria-label={`Remove solder bridge ${b.a} ↔ ${b.b}`}
                     data-testid={`solder-remove-${b.id}`}
                   >
                     ✕

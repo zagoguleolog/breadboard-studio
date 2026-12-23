@@ -99,12 +99,12 @@ type WireEnd = 'from' | 'to';
 
 /** R1.1：焊接工具下悬停焊盘的状态文案（最具体的状态优先：桥接 > 已焊 > 接线 > 空闲）。 */
 function padStatusText(hs: HoleState | undefined): string {
-  if (!hs) return '空闲';
-  if (hs.bridges.length) return `已桥接 ${hs.bridges[0]}`;
-  if (hs.status === 'occupied') return hs.component_id && hs.pin ? `已焊 ${hs.component_id}.${hs.pin}` : '已焊';
-  if (hs.wires.length) return `已接线 ${hs.wires[0]}`;
-  if (hs.status === 'blocked') return '被板体遮挡';
-  return '空闲';
+  if (!hs) return 'Free';
+  if (hs.bridges.length) return `Bridged ${hs.bridges[0]}`;
+  if (hs.status === 'occupied') return hs.component_id && hs.pin ? `Soldered ${hs.component_id}.${hs.pin}` : 'Soldered';
+  if (hs.wires.length) return `Wired ${hs.wires[0]}`;
+  if (hs.status === 'blocked') return 'Blocked by part body';
+  return 'Free';
 }
 
 export function Canvas() {
@@ -1004,9 +1004,9 @@ export function Canvas() {
           const ops = buildMoveOps(d.ids, delta);
           const pv = computePreview(ops);
           if (pv && pv.blocking.length) {
-            toast('error', '目标位置冲突，已取消移动', pv.blocking.map((b) => `${b.code}: ${b.message}`).slice(0, 4));
+            toast('error', 'Target position conflicts; move cancelled', pv.blocking.map((b) => `${b.code}: ${b.message}`).slice(0, 4));
           } else if (ops.length) {
-            apply(ops, '移动');
+            apply(ops, 'Move');
           }
         }
         setPreview(null);
@@ -1020,14 +1020,14 @@ export function Canvas() {
         const shape = pb ? boardShape(pb.def) : null;
         const unchanged = shape && shape.columns === d.plan.columns && shape.rows === d.plan.rows;
         if (pv && !pv.blocking.length && !unchanged) {
-          const r = apply(ops, `调整尺寸（${d.plan.columns} 列 × ${d.plan.rows} 行）`);
-          if (r.ok) toast('success', `已调整为 ${d.plan.columns} 列 × ${d.plan.rows} 行`);
+          const r = apply(ops, `Resize (${d.plan.columns} columns × ${d.plan.rows} rows)`);
+          if (r.ok) toast('success', `Resized to ${d.plan.columns} columns × ${d.plan.rows} rows`);
         } else if (pv && pv.blocking.length) {
-          toast('error', '该尺寸会破坏已有连接，未应用', pv.blocking.map((b) => `${b.code}: ${b.message}`).slice(0, 4));
+          toast('error', 'This size would break existing connections; not applied', pv.blocking.map((b) => `${b.code}: ${b.message}`).slice(0, 4));
         } else if (!pv && !unchanged) {
           // 预览算不出来 = op 自己拒绝了（例如裁掉了仍被引用的孔位）。真的试一次，
           // 让 store 的错误提示带出具体孔号；失败不会写入任何东西。
-          apply(ops, `调整尺寸（${d.plan.columns} 列 × ${d.plan.rows} 行）`);
+          apply(ops, `Resize (${d.plan.columns} columns × ${d.plan.rows} rows)`);
         }
         setPreview(null);
         break;
@@ -1039,7 +1039,7 @@ export function Canvas() {
           if (w && rw) {
             const wps = rw.waypoints_um.map((q) => [q[0], q[1]] as PointUm);
             wps[wpDrag.index] = wpDrag.pos;
-            apply([{ op: 'update_wire', id: w.id, patch: { waypoints_um: wps, path_mode: 'manual' } }], '调整拐点');
+            apply([{ op: 'update_wire', id: w.id, patch: { waypoints_um: wps, path_mode: 'manual' } }], 'Adjust waypoint');
           }
         }
         setWpDrag(null);
@@ -1049,7 +1049,7 @@ export function Canvas() {
         setEndDrag(null);
         if (d.moved) {
           const ep = wireEndTarget(e, d.wireId, d.end);
-          if (ep) apply([{ op: 'update_wire', id: d.wireId, patch: d.end === 'from' ? { from: ep } : { to: ep } }], '改接导线');
+          if (ep) apply([{ op: 'update_wire', id: d.wireId, patch: d.end === 'from' ? { from: ep } : { to: ep } }], 'Reconnect wire');
         }
         break;
       }
@@ -1059,9 +1059,9 @@ export function Canvas() {
         if (d.moved) {
           const target = holeTargetForBridge(e);
           if (target && target !== d.from) {
-            apply([{ op: 'add_solder_bridge', bridge: { a: d.from, b: target } }], '焊锡桥接');
+            apply([{ op: 'add_solder_bridge', bridge: { a: d.from, b: target } }], 'Solder bridge');
           } else if (!target) {
-            toast('info', '松手处没有焊盘，未建立焊锡桥');
+            toast('info', 'No pad at the release point; solder bridge not created');
           }
         } else {
           setRightTab('solder');
@@ -1101,7 +1101,7 @@ export function Canvas() {
     // 拖回原来的孔/端子：当作没动过，别报"这个孔已经有线了"。
     if ((targetHit.hole !== undefined && targetHit.hole === own?.hole) || (targetHit.pin !== undefined && targetHit.pin === own?.terminal)) return null;
     if ((targetHit.hole !== undefined && targetHit.hole === other?.hole) || (targetHit.pin !== undefined && targetHit.pin === other?.terminal)) {
-      toast('error', '同一根线的两端不能接在同一个孔或端子上');
+      toast('error', 'Both ends of one wire cannot connect to the same hole or terminal');
       return null;
     }
     if (!targetHit.hole && !targetHit.pin) return null; // 松手在空白处 = 取消
@@ -1134,7 +1134,7 @@ export function Canvas() {
         const parsed = parseAddress(h.hole);
         if (parsed && isSolderableBoard(model, parsed.owner)) {
           if (st.wires.length) {
-            toast('error', `焊盘 ${h.hole} 已插有导线 ${st.wires.join(', ')}`);
+            toast('error', `Pad ${h.hole} already has wire ${st.wires.join(', ')} inserted`);
             return null;
           }
           return { hole: h.hole };
@@ -1142,18 +1142,18 @@ export function Canvas() {
         // clicking an inserted pin's hole: pick a free hole in the same group
         const alt = accessibleHolesForPin(model, st.component_id!, st.pin!)[0];
         if (!alt) {
-          toast('error', `孔 ${h.hole} 被 ${st.component_id}.${st.pin} 占用，且同组没有空闲孔`);
+          toast('error', `Hole ${h.hole} is occupied by ${st.component_id}.${st.pin} and its group has no free hole`);
           return null;
         }
-        toast('info', `孔 ${h.hole} 被引脚占用，已改用同组空孔 ${alt}`);
+        toast('info', `Hole ${h.hole} is occupied by a pin; using free hole ${alt} in the same group`);
         return { hole: alt };
       }
       if (st.status === 'blocked') {
-        toast('error', `孔 ${h.hole} 被 ${st.component_id} 的板体遮挡，不能插线`);
+        toast('error', `Hole ${h.hole} is covered by the body of ${st.component_id}; a wire cannot be inserted`);
         return null;
       }
       if (st.wires.length) {
-        toast('error', `孔 ${h.hole} 已插有导线 ${st.wires.join(', ')}；一个孔只能插一根线`);
+        toast('error', `Hole ${h.hole} already has wire ${st.wires.join(', ')} inserted; one hole takes only one wire`);
         return null;
       }
       return { hole: h.hole };
@@ -1167,7 +1167,7 @@ export function Canvas() {
         if (isSolderableBoard(model, pin.hole.board_id)) return { hole: `${pin.hole.board_id}.${pin.hole.hole}` };
         const alt = accessibleHolesForPin(model, pc.instance.id, pin.name)[0];
         if (!alt) {
-          toast('error', `引脚 ${h.pin} 所在孔组没有空闲孔可引出`);
+          toast('error', `The hole group of pin ${h.pin} has no free hole to wire from`);
           return null;
         }
         return { hole: alt };
@@ -1183,10 +1183,10 @@ export function Canvas() {
       const pv = computePlacing(toMm(e.clientX, e.clientY));
       if (!pv) return;
       if (pv.blocking.length) {
-        toast('error', '此处不能放置', pv.blocking.map((b) => `${b.code}: ${b.message}`).slice(0, 4));
+        toast('error', 'Cannot place here', pv.blocking.map((b) => `${b.code}: ${b.message}`).slice(0, 4));
         return;
       }
-      const r = apply([pv.op], '放置元件');
+      const r = apply([pv.op], 'Place component');
       if (r.ok) {
         select([pv.id]);
         if (!e.shiftKey) cancelInteraction();
@@ -1215,10 +1215,10 @@ export function Canvas() {
       }
       const same = (a: WireEndpoint, b: WireEndpoint) => a.hole === b.hole && a.terminal === b.terminal;
       if (same(wireDraft.from, ep)) {
-        toast('info', '起点和终点相同，请选择另一个孔或端子');
+        toast('info', 'Start and end are the same; choose another hole or terminal');
         return;
       }
-      const r = apply([{ op: 'add_wire', wire: { from: wireDraft.from, to: ep, color: wireColorName, route: wireRoute } }], '接线');
+      const r = apply([{ op: 'add_wire', wire: { from: wireDraft.from, to: ep, color: wireColorName, route: wireRoute } }], 'Wire');
       if (r.ok) {
         setWireDraft(null);
         const newId = r.changed[0];
@@ -1238,7 +1238,7 @@ export function Canvas() {
     if (boardId && tool === 'select' && !placing) {
       const pb = model.boards.get(boardId);
       if (!pb || pb.instance.locked || !canResizeBoard(pb.def)) {
-        if (pb && pb.instance.locked) toast('error', `${boardId} 已锁定，先解锁再调整尺寸`);
+        if (pb && pb.instance.locked) toast('error', `${boardId} is locked; unlock it before resizing`);
         return;
       }
       // 双击进入/退出尺寸编辑（issue #22）
@@ -1250,7 +1250,7 @@ export function Canvas() {
       const rw = model.wires.get(h.wire);
       if (!rw) return;
       const wps = rw.waypoints_um.filter((_, i) => i !== h.waypoint).map((q) => [q[0], q[1]] as PointUm);
-      apply([{ op: 'update_wire', id: h.wire, patch: { waypoints_um: wps, path_mode: 'manual' } }], '删除拐点');
+      apply([{ op: 'update_wire', id: h.wire, patch: { waypoints_um: wps, path_mode: 'manual' } }], 'Delete waypoint');
       return;
     }
     if (h.wire && tool === 'select') {
@@ -1271,7 +1271,7 @@ export function Canvas() {
       }
       const wps = [...rw.points.slice(1, -1).map((q) => [q[0], q[1]] as PointUm)];
       wps.splice(bestI - 1, 0, p);
-      apply([{ op: 'update_wire', id: h.wire, patch: { waypoints_um: wps, path_mode: 'manual' } }], '添加拐点');
+      apply([{ op: 'update_wire', id: h.wire, patch: { waypoints_um: wps, path_mode: 'manual' } }], 'Add waypoint');
       select([h.wire]);
     }
   }
@@ -1346,7 +1346,7 @@ export function Canvas() {
           <rect x={mm(pc.bounds.x) - 0.6} y={mm(pc.bounds.y) - 0.6} width={mm(pc.bounds.w) + 1.2} height={mm(pc.bounds.h) + 1.2} fill="none" stroke={invalid ? '#dc2626' : '#16a34a'} strokeWidth={0.6} strokeDasharray="1.5 1" />
         </g>
         <text x={mm(pc.bounds.x)} y={mm(pc.bounds.y) - 2} fontSize={2.2} className={invalid ? 'overlay-bad' : 'overlay-good'} fontWeight="bold">
-          {invalid ? `✕ ${placingPreview.blocking[0]!.code}` : pc.onBoard ? `放在 ${(pc.instance.placement as { board_id: string }).board_id}.${(pc.instance.placement as { anchor_hole: string }).anchor_hole}（R 旋转，Esc 取消）` : '板外放置（R 旋转，Esc 取消）'}
+          {invalid ? `✕ ${placingPreview.blocking[0]!.code}` : pc.onBoard ? `Place at ${(pc.instance.placement as { board_id: string }).board_id}.${(pc.instance.placement as { anchor_hole: string }).anchor_hole} (R rotates, Esc cancels)` : 'Place off-board (R rotates, Esc cancels)'}
         </text>
       </g>
     );
@@ -1370,7 +1370,7 @@ export function Canvas() {
           <polyline points={`${mm(start[0])},${mm(start[1])} ${mm(start[0])},${cursorMm[1]} ${cursorMm[0]},${cursorMm[1]}`} fill="none" stroke={wireColor(wireColorName)} strokeWidth={1} strokeDasharray="2 1" strokeLinecap="round" opacity={0.8} />
           <circle cx={mm(start[0])} cy={mm(start[1])} r={1} fill={wireColor(wireColorName)} stroke="#111" strokeWidth={0.2} />
           <text className="overlay-hint" x={cursorMm[0] + 2} y={cursorMm[1] - 2} fontSize={2}>
-            起点 {ep.hole ?? ep.terminal} → 点击终点孔/端子（Esc 取消）
+            Start {ep.hole ?? ep.terminal} → click the target hole/terminal (Esc cancels)
           </text>
         </g>
       );
@@ -1388,7 +1388,7 @@ export function Canvas() {
           <line x1={mm(start[0])} y1={mm(start[1])} x2={drag.current[0]} y2={drag.current[1]} stroke="#d97706" strokeWidth={0.7} strokeDasharray="1.5 1" strokeLinecap="round" opacity={0.9} />
           <circle cx={mm(start[0])} cy={mm(start[1])} r={1} fill="#d97706" stroke="#92400e" strokeWidth={0.2} />
           <text className="overlay-hint" x={drag.current[0] + 2} y={drag.current[1] - 2} fontSize={2}>
-            {drag.from} → 拖到另一个焊盘建桥（Esc 取消）
+            {drag.from} → drag to another pad to bridge (Esc cancels)
           </text>
         </g>
       );
@@ -1414,7 +1414,7 @@ export function Canvas() {
           <polyline points={`${mm(anchor[0])},${mm(anchor[1])} ${cx},${cy}`} fill="none" stroke={wireColor(rw.instance.color)} strokeWidth={0.9} strokeDasharray="2 1" strokeLinecap="round" opacity={0.9} />
           <circle cx={cx} cy={cy} r={1.4} fill="none" stroke="#2563eb" strokeWidth={0.35} strokeDasharray="0.9 0.7" />
           <text className="overlay-hint" x={cx + 2} y={cy - 2} fontSize={2}>
-            松开改接到目标孔/端子（Esc 取消）
+            Release to reconnect to the target hole/terminal (Esc cancels)
           </text>
         </g>
       );
@@ -1434,7 +1434,7 @@ export function Canvas() {
           <rect className="canvas-bg" x={mm(ob.x) - 1} y={mm(ob.y) - 1} width={mm(ob.w) + 2} height={mm(ob.h) + 2} fill="#eef0f4" />
           <SceneNodes nodes={[boardScene(pbNew, preview.model, { showUnverifiedBadges: false })]} />
           <text className="overlay-hint" x={mm(ob.x)} y={mm(ob.y) - 2.5} fontSize={2.2} fontWeight="bold">
-            {drag.plan.columns} 列 × {drag.plan.rows} 行 · {(pbNew.bounds.w / 1000).toFixed(1)} × {(pbNew.bounds.h / 1000).toFixed(1)} mm（松开确认，Esc 取消）
+            {drag.plan.columns} columns × {drag.plan.rows} rows · {(pbNew.bounds.w / 1000).toFixed(1)} × {(pbNew.bounds.h / 1000).toFixed(1)} mm (release to confirm, Esc cancels)
           </text>
         </g>
       );
@@ -1446,7 +1446,7 @@ export function Canvas() {
     if (pb) {
       overlays.push(
         <text key="resize-invalid" className="overlay-bad" x={mm(pb.bounds.x)} y={mm(pb.bounds.y) - 2.5} fontSize={2.2} fontWeight="bold" style={{ pointerEvents: 'none' }}>
-          ✕ {drag.plan.columns} 列 × {drag.plan.rows} 行不可用：{preview?.blocking[0]?.message ?? '会裁掉仍被引用的孔位'}
+          ✕ {drag.plan.columns} columns × {drag.plan.rows} rows unavailable: {preview?.blocking[0]?.message ?? 'would cut off holes that are still in use'}
         </text>
       );
     }
@@ -1472,7 +1472,7 @@ export function Canvas() {
           {handle(mm(rightMid[0]), mm(rightMid[1]), 'x', `resize-handle-x-${pb.instance.id}`)}
           {canRows && handle(mm(bottomMid[0]), mm(bottomMid[1]), 'y', `resize-handle-y-${pb.instance.id}`)}
           <text className="overlay-hint" x={mm(pb.bounds.x)} y={mm(pb.bounds.y) - 2.5} fontSize={2.2} style={{ pointerEvents: 'none' }}>
-            尺寸编辑：拖右/下边缘把手延长或裁剪（按孔距吸附），Esc 或再次双击退出
+            Resize mode: drag the right/bottom edge handle to extend or trim (snaps to hole pitch); Esc or double-click again to exit
           </text>
         </g>
       );
@@ -1531,30 +1531,30 @@ export function Canvas() {
       <div className="canvas-hud" data-testid="canvas-hud">
         <span>{Math.round(view.z * 100 / 6)}%</span>
         {/* R2.7：多板时要说清哪几块在焊接面，不能只写"焊接面" */}
-        <span>{flippedBoardNames.length === 0 ? '元件面' : `焊接面：${flippedBoardNames.join(' · ')}`}</span>
+        <span>{flippedBoardNames.length === 0 ? 'Component side' : `Solder side: ${flippedBoardNames.join(' · ')}`}</span>
         {cursorMm && (
           <span>
             x {cursorMm[0].toFixed(1)} mm · y {cursorMm[1].toFixed(1)} mm
           </span>
         )}
-        {selectedHole && <span>孔 {selectedHole}</span>}
+        {selectedHole && <span>Hole {selectedHole}</span>}
         {tool === 'solder' && cursorHole && (
           <span data-testid="solder-hover-status">
-            悬停焊盘 {cursorHole} · {padStatusText(model.holes.get(cursorHole))}
+            Hover pad {cursorHole} · {padStatusText(model.holes.get(cursorHole))}
           </span>
         )}
       </div>
       {(!design.boards.length || Object.values(view.sides).filter((s) => s === 'solder').length === 0) && !placing && (
         <div className="canvas-empty">
-          <p>画布是空的。</p>
+          <p>The canvas is empty.</p>
           {/* The library only exists in 搭建, so 仿真 must not point at a panel that is not there. */}
-          <p>{mode === 'build' ? '从左侧元件库添加一块面包板，或从“项目”菜单载入示例。' : '先切到“搭建”放置元件并接线，再回来运行。'}</p>
+          <p>{mode === 'build' ? 'Add a breadboard from the Parts library on the left, or load an example from the “Project” menu.' : 'Switch to “Build” to place parts and wire them, then come back to run.'}</p>
         </div>
       )}
       {Object.values(view.sides).filter((s) => s === 'solder').length > 0 && !design.boards.some((b) => view.sides[b.id] === 'solder') && (
         <div className="canvas-empty">
-          <p>没有面包板可以切换到焊接面。</p>
-          <p>先在“搭建”模式下放置一块面包板。</p>
+          <p>There is no breadboard that can be flipped to the solder side.</p>
+          <p>Place a breadboard in “Build” mode first.</p>
         </div>
       )}
     </div>

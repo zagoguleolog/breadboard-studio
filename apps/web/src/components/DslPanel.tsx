@@ -9,18 +9,18 @@ export function DslPanel() {
   return (
     <div className="dsl" data-testid="dsl-panel">
       <div className="panel-title">
-        设计文档（DSL）
-        <span className={`muted ${dirty ? 'dirty' : ''}`}> {dirty ? '草稿已修改，尚未应用' : `与画布同步 · revision ${revision}`}</span>
+        Design document (DSL)
+        <span className={`muted ${dirty ? 'dirty' : ''}`}> {dirty ? 'Draft modified, not yet applied' : `In sync with canvas · revision ${revision}`}</span>
       </div>
       <p className="muted small">
-        声明式 JSON（schema 1.1）。编辑草稿后点“校验”或“应用”。非法草稿不会改变画布；画布修改在草稿未改动时会同步到这里。
+        Declarative JSON (schema 1.1). Edit the draft, then click “Validate” or “Apply”. An invalid draft never changes the canvas; canvas edits sync here while the draft is unmodified.
       </p>
       <textarea className="dsl-text" value={dslText} onChange={(e) => st.setDslText(e.target.value)} spellCheck={false} data-testid="dsl-text" />
       <div className="row">
-        <button onClick={() => { const ok = st.validateDsl(); st.toast(ok ? 'success' : 'error', ok ? 'DSL 草稿通过 schema 与结构校验' : 'DSL 草稿存在问题，见下方'); }} data-testid="dsl-validate">校验</button>
-        <button className="primary" onClick={st.applyDsl} disabled={!dirty} data-testid="dsl-apply">应用到画布</button>
-        <button onClick={st.reloadDsl} disabled={!dirty} data-testid="dsl-reload">放弃草稿，重载画布</button>
-        <button onClick={() => { void navigator.clipboard?.writeText(dslText); st.toast('info', '已复制到剪贴板'); }}>复制</button>
+        <button onClick={() => { const ok = st.validateDsl(); st.toast(ok ? 'success' : 'error', ok ? 'DSL draft passed schema and structure validation' : 'DSL draft has problems, see below'); }} data-testid="dsl-validate">Validate</button>
+        <button className="primary" onClick={st.applyDsl} disabled={!dirty} data-testid="dsl-apply">Apply to canvas</button>
+        <button onClick={st.reloadDsl} disabled={!dirty} data-testid="dsl-reload">Discard draft, reload canvas</button>
+        <button onClick={() => { void navigator.clipboard?.writeText(dslText); st.toast('info', 'Copied to clipboard'); }}>Copy</button>
       </div>
       {errors.length > 0 && (
         <ul className="dsl-errors" data-testid="dsl-errors">

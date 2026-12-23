@@ -1,0 +1,63 @@
+{
+  "kind": "component",
+  "featured": true,
+  "id": "led_5mm_kit",
+  "version": 1,
+  "name": "LED 5 mm (kit)",
+  "manufacturer": "generic",
+  "model": "5 mm through-hole LED from starter kit",
+  "description": "LED from the starter kit (red/yellow/green). Anode/cathode and exact part number not measured. Always use a series current-limiting resistor; do not connect the anode straight to a GPIO without calculating current.",
+  "keywords": ["LED", "diode", "5mm", "kit"],
+  "category": "passive",
+  "mount": "breadboard",
+  "origin": "top_left",
+  "body": { "size_um": [5000, 5000], "height_um": 8600, "standoff_um": 1000 },
+  "pins": [
+    { "name": "A", "local_um": [1230, 2500], "kind": "header" },
+    { "name": "K", "local_um": [3770, 2500], "kind": "header" }
+  ],
+  "pin_meta": {
+    "A": { "role": "passive", "direction": "passive", "aliases": ["anode", "+"] },
+    "K": { "role": "passive", "direction": "passive", "aliases": ["cathode", "-"] }
+  },
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "color": { "type": "string", "description": "Glow color (display only): red / yellow / green" }
+    }
+  },
+  "params_default": { "color": "red" },
+  "conduction": [
+    { "kind": "diode", "pins": ["A", "K"] }
+  ],
+  "electrical": {
+    "supply_voltage_v": null,
+    "supply_current_ma": { "typical": 10, "peak": 20 },
+    "io_voltage_v": null,
+    "i2c": null,
+    "notes": "Vf and rated current of the kit part are unknown; a starter 220 Ω resistor is a cautious guide, not a specification."
+  },
+  "features": [
+    {
+      "type": "led",
+      "label": "LED",
+      "rect_um": { "x": 0, "y": 0, "w": 5000, "h": 5000 }
+    }
+  ],
+  "render": [
+    { "t": "circle", "cx": 2500, "cy": 2500, "r": 2500, "fill": "#fb7185", "stroke": "#9f1239", "sw": 150, "opacity": 0.9 },
+    { "t": "circle", "cx": 2500, "cy": 2500, "r": 1300, "fill": "#fecdd3", "stroke": "#9f1239", "sw": 80 },
+    { "t": "text", "x": 2500, "y": -600, "text": "A→K", "size": 700, "fill": "#64748b", "anchor": "middle" }
+  ],
+  "geometry_status": "approximate",
+  "electrical_status": "approximate",
+  "status_notes": "Geometry is a standard 5 mm THT on a 2.54 mm pitch. Polarity and Vf of the kit parts were not checked with a multimeter.",
+  "sources": [
+    {
+      "title": "ESP32/hardware/starter-kit.md",
+      "note": "Red/yellow/green LEDs ×5; RGB separate"
+    }
+  ],
+  "license": { "spdx": "MIT", "attribution": "ESP32 kit catalog for zagoguleolog/ESP32" }
+}

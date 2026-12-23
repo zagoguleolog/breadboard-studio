@@ -18,28 +18,28 @@ export function WiringGuide() {
   const doneCount = steps.filter((s) => s.complete).length;
   return (
     <div className="build" data-testid="build-panel">
-      <div className="panel-title">接线向导 <span className="muted">{doneCount}/{steps.length} 已完成</span></div>
-      <p className="muted small">按线号逐根接线。这只是指导：勾选“完成”不代表实物已经导通，请用万用表确认。长度不含插入深度与弯折余量。</p>
+      <div className="panel-title">Wiring guide <span className="muted">{doneCount}/{steps.length} done</span></div>
+      <p className="muted small">Connect wires one by one in number order. This is guidance only: ticking “done” does not mean the physical connection conducts — check with a multimeter. Lengths exclude insertion depth and bend allowance.</p>
       {cur ? (
         <div className={`step-card ${cur.complete ? 'done' : ''}`} data-testid="build-current">
           <div className="step-head">
             <span className="wire-no" style={{ borderColor: WIRE_COLORS[cur.color] ?? cur.color }}>{cur.index}</span>
             <b>{cur.name}</b>
-            <span className="muted">{cur.color}{cur.route === 'elevated' ? ' · 杜邦线' : ' · 硬质跳线'}{cur.length_mm !== null ? ` · ~${cur.length_mm} mm` : ''}</span>
+            <span className="muted">{cur.color}{cur.route === 'elevated' ? ' · Dupont wire' : ' · rigid jumper'}{cur.length_mm !== null ? ` · ~${cur.length_mm} mm` : ''}</span>
           </div>
           <div className="step-body">
-            <div><span className="muted">从</span> <b>{cur.from}</b> <span className="muted">{cur.from_label}</span></div>
-            <div><span className="muted">到</span> <b>{cur.to ?? '（草稿，无终点）'}</b> <span className="muted">{cur.to_label}</span></div>
-            {cur.net && <div><span className="muted">网络</span> {cur.net}</div>}
+            <div><span className="muted">From</span> <b>{cur.from}</b> <span className="muted">{cur.from_label}</span></div>
+            <div><span className="muted">To</span> <b>{cur.to ?? '(draft, no end)'}</b> <span className="muted">{cur.to_label}</span></div>
+            {cur.net && <div><span className="muted">Net</span> {cur.net}</div>}
           </div>
           <div className="row">
-            <button onClick={() => st.setBuildStep(Math.max(0, step - 1))} disabled={step === 0} data-testid="build-prev">上一根</button>
-            <button className="primary" onClick={() => { st.toggleBuildDone(cur.wire_id); if (step < steps.length - 1) st.setBuildStep(step + 1); }} data-testid="build-done">{cur.complete ? '取消完成' : '标记完成，下一根'}</button>
-            <button onClick={() => st.setBuildStep(Math.min(steps.length - 1, step + 1))} disabled={step >= steps.length - 1} data-testid="build-next">下一根</button>
+            <button onClick={() => st.setBuildStep(Math.max(0, step - 1))} disabled={step === 0} data-testid="build-prev">Previous</button>
+            <button className="primary" onClick={() => { st.toggleBuildDone(cur.wire_id); if (step < steps.length - 1) st.setBuildStep(step + 1); }} data-testid="build-done">{cur.complete ? 'Unmark done' : 'Mark done, next'}</button>
+            <button onClick={() => st.setBuildStep(Math.min(steps.length - 1, step + 1))} disabled={step >= steps.length - 1} data-testid="build-next">Next</button>
           </div>
         </div>
       ) : (
-        <p className="muted">还没有导线。</p>
+        <p className="muted">No wires yet.</p>
       )}
       <ol className="step-list">
         {steps.map((s, i) => (

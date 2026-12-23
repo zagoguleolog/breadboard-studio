@@ -3,10 +3,10 @@
   "featured": true,
   "id": "breadboard_830",
   "version": 1,
-  "name": "830 孔面包板（全尺寸，电源轨中间断开）",
+  "name": "830-hole breadboard (full-size, split power rails)",
   "manufacturer": "generic",
   "model": "MB-102 style full-size solderless breadboard",
-  "description": "63 列 × 10 行接线区，上下各两条 50 孔电源轨；每条轨在第 25/26 孔之间断开为两段（MB-102 常见做法）。",
+  "description": "63 columns × 10 terminal rows, with two 50-hole power rails on top and bottom; each rail is split between holes 25 and 26 (common MB-102 practice).",
   "size_um": [165100, 54600],
   "pitch_um": 2540,
   "terminal_blocks": [
@@ -23,7 +23,7 @@
   "render": { "body_color": "#f3f1e9", "edge_color": "#c9c5b6", "hole_color": "#3b3b3b", "label_color": "#6b6b6b", "corner_radius_um": 1500 },
   "geometry_status": "approximate",
   "electrical_status": "approximate",
-  "status_notes": "MB-102 类全尺寸板：电源轨在中间断开是常见但非普遍的做法，部分板整条连续。使用前请用万用表确认断点。",
+  "status_notes": "MB-102-style full-size board: mid-rail splits are common but not universal; some boards run continuous. Confirm the break with a multimeter before use.",
   "sources": [
     { "title": "Generic MB-102 full-size breadboard listings (63 columns, 4 × 50-hole rails, split rails)", "note": "Outline 165.1 × 54.6 mm approximates common vendors." }
   ],

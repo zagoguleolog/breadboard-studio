@@ -64,7 +64,7 @@ function applyRenderConfig(render: RenderPrimitiveDef[], config: Record<string, 
   const sdCardPaint = sdCardInserted ? '#d8a62a' : '#111820';
   const sdCardStroke = sdCardInserted ? '#f5d36a' : '#4b5963';
   const sdCardContact = sdCardInserted ? '#f6d55b' : '#242d34';
-  const sdCardLabel = sdCardInserted ? 'SD' : '空';
+  const sdCardLabel = sdCardInserted ? 'SD' : 'Empty';
   if (!displayPaint && !rgbPaint && config.sd_card_state === undefined) return render;
   return render.map((primitive) => {
     let resolved = { ...primitive } as RenderPrimitiveDef;

@@ -81,7 +81,7 @@ describe('transactions', () => {
 
     const refused = applyOps(d, [{ op: 'remove_component', id: 'mcu' }]);
     expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(refused.error.message).toContain('网络意图 n_power, n_mcu_only');
+    if (!refused.ok) expect(refused.error.message).toContain('net intents n_power, n_mcu_only');
 
     const removed = applyOps(d, [{ op: 'remove_component', id: 'mcu', cascade: true }]);
     expect(removed.ok).toBe(true);

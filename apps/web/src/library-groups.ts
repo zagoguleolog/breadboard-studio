@@ -27,21 +27,21 @@ const LIBRARY_CATEGORY_ORDER = [
 ] as const;
 
 export const CATEGORY_LABELS: Record<string, string> = {
-  board_integrated: '面包板 · 一体式',
-  board_modular: '面包板 · 可拆拼装式',
-  board_perfboard: '洞洞板',
-  mcu: '主控',
-  display: '显示',
-  sensor: '传感器',
-  input: '输入',
-  power: '电源',
-  passive: '基础元件',
-  connector: '连接器',
-  other: '其他'
+  board_integrated: 'Breadboard · integrated',
+  board_modular: 'Breadboard · modular',
+  board_perfboard: 'Perfboard',
+  mcu: 'MCU',
+  display: 'Display',
+  sensor: 'Sensor',
+  input: 'Input',
+  power: 'Power',
+  passive: 'Passives',
+  connector: 'Connector',
+  other: 'Other'
 };
 
 /** Label of the fold that hides non-featured built-ins inside one category. */
-export const MORE_LABEL = '更多内置型号';
+export const MORE_LABEL = 'More built-in models';
 
 export interface LibraryGroup {
   key: string;

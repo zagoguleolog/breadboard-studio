@@ -164,8 +164,8 @@ export function App() {
                 只由 .panel-side[data-collapsed] 的 overflow: hidden 裁掉，边缘那条轨道留作展开入口。 */}
             <div className="panel-body">
               <div className="tabs">
-                <button className={leftTab === 'library' ? 'active' : ''} onClick={() => st.setLeftTab('library')} data-testid="tab-library">元件库</button>
-                <button className={leftTab === 'selected' ? 'active' : ''} onClick={() => st.setLeftTab('selected')} data-testid="tab-selected">已选元件</button>
+                <button className={leftTab === 'library' ? 'active' : ''} onClick={() => st.setLeftTab('library')} data-testid="tab-library">Parts</button>
+                <button className={leftTab === 'selected' ? 'active' : ''} onClick={() => st.setLeftTab('selected')} data-testid="tab-selected">Selected</button>
               </div>
               <div className="tab-body">
                 {leftTab === 'library' && <Library />}
@@ -187,11 +187,11 @@ export function App() {
             {/* 属性 edits the document, so it is a 搭建 panel: 仿真 has one panel and needs no tabs. */}
             {mode === 'build' && (
               <div className="tabs">
-                <button className={rightTab === 'properties' ? 'active' : ''} onClick={() => st.setRightTab('properties')} data-testid="tab-properties">属性</button>
+                <button className={rightTab === 'properties' ? 'active' : ''} onClick={() => st.setRightTab('properties')} data-testid="tab-properties">Properties</button>
                 <button className={rightTab === 'dsl' ? 'active' : ''} onClick={() => st.setRightTab('dsl')} data-testid="tab-dsl">DSL</button>
-                <button className={rightTab === 'wiring' ? 'active' : ''} onClick={() => st.setRightTab('wiring')} data-testid="tab-wiring">接线向导</button>
+                <button className={rightTab === 'wiring' ? 'active' : ''} onClick={() => st.setRightTab('wiring')} data-testid="tab-wiring">Wiring guide</button>
                 {hasPerfboard && (
-                  <button className={rightTab === 'solder' ? 'active' : ''} onClick={() => st.setRightTab('solder')} data-testid="tab-solder">焊接</button>
+                  <button className={rightTab === 'solder' ? 'active' : ''} onClick={() => st.setRightTab('solder')} data-testid="tab-solder">Solder</button>
                 )}
               </div>
             )}

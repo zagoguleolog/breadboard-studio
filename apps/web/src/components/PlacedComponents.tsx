@@ -52,8 +52,8 @@ export function PlacedComponents() {
   if (!boards.length && !comps.length) {
     return (
       <div className="placed">
-        <div className="panel-title">已选元件</div>
-        <p className="muted placed-empty">画布上还没有东西。先到「元件库」放一块面包板或一个元件。</p>
+        <div className="panel-title">Selected</div>
+        <p className="muted placed-empty">Nothing on the canvas yet. Add a breadboard or a component from “Parts” first.</p>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export function PlacedComponents() {
         key={pb.instance.id}
         className={`placed-item ${on ? 'active' : ''}`}
         data-testid={`placed-${pb.instance.id}`}
-        title="点一下：选中并移到视图中央"
+        title="Click to select and center it in view"
         onClick={() => {
           st.select([pb.instance.id]);
           focus(pb.bounds);
@@ -74,7 +74,7 @@ export function PlacedComponents() {
       >
         <span className="placed-name">{pb.instance.name ?? pb.instance.id}</span>
         <span className="placed-meta">
-          {pb.instance.id} · {pb.def.name} · {holes} 孔
+          {pb.instance.id} · {pb.def.name} · {holes} holes
         </span>
       </button>
     );
@@ -82,18 +82,18 @@ export function PlacedComponents() {
 
   return (
     <div className="placed">
-      <div className="panel-title">已选元件</div>
+      <div className="panel-title">Selected</div>
       <div className="placed-list">
         {boards.length > 0 && (
           <>
-            <div className="lib-cat">面包板</div>
+            <div className="lib-cat">Breadboards</div>
             {boards.map(boardItem)}
           </>
         )}
-        {comps.length > 0 && <div className="lib-cat">元件</div>}
+        {comps.length > 0 && <div className="lib-cat">Components</div>}
         {comps.map((pc) => {
           const on = selected.has(pc.instance.id);
-          const anchor = pc.instance.placement.kind === 'board' ? `${pc.instance.placement.board_id}.${pc.instance.placement.anchor_hole}` : '板外';
+          const anchor = pc.instance.placement.kind === 'board' ? `${pc.instance.placement.board_id}.${pc.instance.placement.anchor_hole}` : 'Off-board';
           /** 这个元件所有引脚电气上覆盖到的孔。 */
           const ownHoles = new Set<string>();
           for (const pin of pc.pins) {
@@ -106,7 +106,7 @@ export function PlacedComponents() {
               <button
                 className={`placed-item ${on ? 'active' : ''}`}
                 data-testid={`placed-${pc.instance.id}`}
-                title="点一下：选中并移到视图中央"
+                title="Click to select and center it in view"
                 onClick={() => {
                   st.select([pc.instance.id]);
                   focus(pc.bounds);
@@ -117,12 +117,12 @@ export function PlacedComponents() {
                   {pc.instance.locked && ' 🔒'}
                 </span>
                 <span className="placed-meta">
-                  {pc.instance.id} · {pc.pins.length} 脚 · {anchor} · 线 {mine.length}
+                  {pc.instance.id} · {pc.pins.length} pins · {anchor} · wires {mine.length}
                 </span>
               </button>
               {on && (
                 <div className="placed-detail">
-                  <div className="placed-sub">引脚（点一下高亮，画布会移过去）</div>
+                  <div className="placed-sub">Pins (click to highlight; the canvas pans there)</div>
                   <div className="placed-pins">
                     {pc.pins.map((pin) => {
                       const hole = pin.hole ? `${pin.hole.board_id}.${pin.hole.hole}` : null;
@@ -132,7 +132,7 @@ export function PlacedComponents() {
                           key={pin.name}
                           className={`pin-chip ${wires.length ? 'wired' : ''}`}
                           data-testid={`pin-${pc.instance.id}-${pin.name}`}
-                          title={wires.length ? `${hole} · 接 ${wires.map((w) => `#${w.no} ${w.color}`).join('、')}` : `${hole ?? '未落孔（板外端子）'} · 没接线`}
+                          title={wires.length ? `${hole} · connected to ${wires.map((w) => `#${w.no} ${w.color}`).join(', ')}` : `${hole ?? 'Not in a hole (off-board terminal)'} · not wired`}
                           onClick={() => {
                             // setHighlight 会拿 objects 反推 selectedIds，所以元件要放进第二个参数；
                             // 先 select 再 setHighlight 只会被后者清掉。
@@ -148,14 +148,14 @@ export function PlacedComponents() {
                   </div>
                   {mine.length > 0 && (
                     <>
-                      <div className="placed-sub">接在它身上的导线</div>
+                      <div className="placed-sub">Wires connected to it</div>
                       <div className="placed-wires">
                         {mine.map((w) => (
                           <button
                             key={w.instance.id}
                             className="wire-chip"
                             data-testid={`wire-chip-${w.instance.id}`}
-                            title={`${w.instance.id}：${w.from?.address ?? '?'} → ${w.to?.address ?? '?'}（点一下选中，两端会对上）`}
+                            title={`${w.instance.id}: ${w.from?.address ?? '?'} → ${w.to?.address ?? '?'} (click to select; both ends are highlighted)`}
                             onClick={() => {
                               st.select([w.instance.id]);
                               const xs = w.points.map((q) => q[0]);
@@ -184,7 +184,7 @@ export function PlacedComponents() {
         })}
       </div>
       <div className="panel-footer muted">
-        已选：{selectedIds.length ? selectedIds.join('、') : '无'} · 点条目即可选中并居中
+        Selected: {selectedIds.length ? selectedIds.join(', ') : 'none'} · click an item to select and center it
       </div>
     </div>
   );

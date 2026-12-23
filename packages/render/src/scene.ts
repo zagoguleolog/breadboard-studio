@@ -163,7 +163,7 @@ export function boardScene(pb: PlacedBoard, model: DesignModel, opts: SceneOptio
       const startHole = rb.holes.get(`${rail.id}_${rail.segments[i]![0]}`)!;
       const x = (mm(endHole.local_um[0]) + mm(startHole.local_um[0])) / 2;
       children.push({ t: 'line', x1: x, y1: mm(rail.origin_um[1]) - 1.3, x2: x, y2: mm(rail.origin_um[1]) + 1.3, stroke: '#7c2d12', sw: 0.35, cls: 'rail-break' });
-      children.push({ t: 'text', x, y: mm(rail.origin_um[1]) + (rail.marking_side === 'above' ? 3.2 : -2.2), text: '断', size: 1.4, fill: '#7c2d12', anchor: 'middle', cls: 'rail-break' });
+      children.push({ t: 'text', x, y: mm(rail.origin_um[1]) + (rail.marking_side === 'above' ? 3.2 : -2.2), text: 'gap', size: 1.4, fill: '#7c2d12', anchor: 'middle', cls: 'rail-break' });
     }
   }
   // row/column labels
@@ -239,7 +239,7 @@ export function boardScene(pb: PlacedBoard, model: DesignModel, opts: SceneOptio
   // 自己那个孔走），但按 R2.3 就地反镜像，所以正着读。角标（R2.7）说明这块板的面。
   const boardMirrored = opts.mirroredBoards?.has(pb.instance.id);
   if (boardMirrored) {
-    const sideLabel: SceneNode = { t: 'text', x: 2, y: 2.6, text: '焊接面', size: 1.4, fill: '#92400e', anchor: 'start', cls: 'board-side-label' };
+    const sideLabel: SceneNode = { t: 'text', x: 2, y: 2.6, text: 'Solder side', size: 1.4, fill: '#92400e', anchor: 'start', cls: 'board-side-label' };
     return { t: 'group', id: `board:${pb.instance.id}`, transform: transformAttr(pb.transform), cls: 'board', data: { board: pb.instance.id }, children: [
       { t: 'group', transform: mirrorTransformX(w / 2), children: unmirrorTextNodes([...children, sideLabel]) }
     ] };
@@ -278,21 +278,21 @@ function padScene(pb: PlacedBoard, model: DesignModel, opts: SceneOptions): Scen
 }
 
 function statusShort(s: string): string {
-  return s === 'approximate' ? '近似' : s === 'unknown' ? '未知' : '';
+  return s === 'approximate' ? ' approx' : s === 'unknown' ? ' unknown' : '';
 }
 
 /**
- * Short evidence status text for badges: `几何近似 电气未知`.
+ * Short evidence status text for badges: `Geom approx · Elec unknown`.
  *
  * Shared by the canvas badges and the library cards so both speak the same
  * words. Empty string when both facets are `verified`.
  */
 export function modelStatusText(geo: string, elec: string): string {
-  return `${geo === 'verified' ? '' : '几何' + statusShort(geo)} ${elec === 'verified' ? '' : '电气' + statusShort(elec)}`.trim();
+  return [geo === 'verified' ? '' : 'Geom' + statusShort(geo), elec === 'verified' ? '' : 'Elec' + statusShort(elec)].filter(Boolean).join(' · ');
 }
 
 function badge(x: number, y: number, text: string, anchor: 'start' | 'end', target?: string): SceneNode {
-  const w = text.length * 1.35 + 2;
+  const w = text.length * 0.75 + 3.5;
   const bx = anchor === 'end' ? x - w : x;
   return {
     t: 'group',
@@ -331,7 +331,7 @@ export function componentScene(pc: PlacedComponent, opts: SceneOptions, mirrorTr
     }
     const f = rc.footprint;
     children.push({ t: 'rect', x: mm(f.x), y: mm(f.y), w: mm(f.w), h: mm(f.h), rx: 0.3, fill: '#1e3a5f', stroke: '#0f172a', sw: 0.2, cls: 'component-body', data: { component: pc.instance.id } });
-    const label = `${pc.instance.name ?? pc.instance.id}（立式）`;
+    const label = `${pc.instance.name ?? pc.instance.id} (upright)`;
     const lx = mm(f.x + f.w / 2);
     const ly = mm(f.y) - 1.2;
     children.push({ t: 'text', x: lx, y: ly, text: label, size: 1.5, fill: '#0f172a', anchor: 'middle', weight: 'bold', cls: 'component-name' });
@@ -527,7 +527,7 @@ export function buildScene(model: DesignModel, opts: SceneOptions = {}): Scene {
   }
   for (const pc of comps) {
     if (!pc.onBoard) {
-      annotations.push({ t: 'text', x: mm(pc.bounds.x + pc.bounds.w / 2), y: mm(pc.bounds.y + pc.bounds.h) + 5.4, text: '板外器件：仅通过线缆连接端子', size: 1.5, fill: '#6b21a8', anchor: 'middle', cls: 'offboard-hint' });
+      annotations.push({ t: 'text', x: mm(pc.bounds.x + pc.bounds.w / 2), y: mm(pc.bounds.y + pc.bounds.h) + 5.4, text: 'Off-board: connects via cable terminals only', size: 1.5, fill: '#6b21a8', anchor: 'middle', cls: 'offboard-hint' });
     }
   }
   nodes.push({ t: 'group', cls: 'annotations', children: annotations });

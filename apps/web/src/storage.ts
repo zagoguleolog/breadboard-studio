@@ -21,12 +21,12 @@ function storage(): Storage | null {
 
 export function saveCurrent(design: DesignDocument): StorageStatus {
   const s = storage();
-  if (!s) return { state: 'unavailable', message: '浏览器本地存储不可用（隐私模式或已禁用），修改不会自动保存。' };
+  if (!s) return { state: 'unavailable', message: 'Browser local storage is unavailable (private mode or disabled); changes will not be saved automatically.' };
   try {
     s.setItem(CURRENT_KEY, serializeDesign(design));
     return { state: 'saved', at: new Date().toISOString() };
   } catch (e) {
-    return { state: 'error', message: `本地保存失败：${(e as Error).message}。请导出 JSON 备份。` };
+    return { state: 'error', message: `Local save failed: ${(e as Error).message}. Please export a JSON backup.` };
   }
 }
 

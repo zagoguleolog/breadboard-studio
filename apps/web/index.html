@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Breadboard Studio — 面包板与洞洞板布局工具，在浏览器里接线</title>
+    <title>Breadboard Studio — breadboard &amp; perfboard layout in the browser</title>
     <meta
       name="description"
-      content="在浏览器里拼面包板或洞洞板、摆元件、自动接线，再按图搭建电路。支持 400/830 孔面包板、5×7 与 7×9 cm 洞洞板、ESP32-S3，带导通高亮、静态校验与 SVG/PNG 导出，也可让 AI Agent 通过 CLI 和 JSON 设计文件参与搭建。开源免费，无需安装或登录。"
+      content="Lay out breadboards or perfboards, place parts, auto-route wires, then build from the diagram. Supports 400/830-hole breadboards, 5×7 and 7×9 cm perfboards, ESP32-S3, connectivity highlight, static checks, SVG/PNG export, and AI agents via CLI/JSON. Free and open source — no install or login."
     />
     <meta
       name="keywords"
-      content="面包板,洞洞板,电路布局,接线工具,ESP32,元件库,面包板仿真,PCB 原型,在线 EDA,breadboard,perfboard"
+      content="breadboard,perfboard,circuit layout,wiring tool,ESP32,parts library,breadboard simulation,PCB prototype,online EDA"
     />
     <link rel="canonical" href="https://7dul2.github.io/breadboard-studio/" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
@@ -19,22 +19,22 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Breadboard Studio" />
-    <meta property="og:locale" content="zh_CN" />
-    <meta property="og:title" content="Breadboard Studio — 面包板与洞洞板布局工具" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Breadboard Studio — breadboard &amp; perfboard layout" />
     <meta
       property="og:description"
-      content="在浏览器里拼面包板或洞洞板、摆元件、自动接线。带导通高亮、静态校验、SVG/PNG 导出，也能让 AI Agent 通过 CLI 参与搭建。开源免费。"
+      content="Lay out breadboards or perfboards, place parts, and auto-route wires. Connectivity highlight, static checks, SVG/PNG export, and CLI for AI agents. Free and open source."
     />
     <meta property="og:url" content="https://7dul2.github.io/breadboard-studio/" />
     <meta property="og:image" content="https://7dul2.github.io/breadboard-studio/social-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Breadboard Studio：面包板与洞洞板的布局、接线与校验" />
+    <meta property="og:image:alt" content="Breadboard Studio: layout, wiring, and validation" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Breadboard Studio — 面包板与洞洞板布局工具" />
+    <meta name="twitter:title" content="Breadboard Studio — breadboard &amp; perfboard layout" />
     <meta
       name="twitter:description"
-      content="在浏览器里拼面包板或洞洞板、摆元件、自动接线。带导通高亮、静态校验、SVG/PNG 导出，也能让 AI Agent 通过 CLI 参与搭建。开源免费。"
+      content="Lay out breadboards or perfboards, place parts, and auto-route wires. Connectivity highlight, static checks, SVG/PNG export, and CLI for AI agents. Free and open source."
     />
     <meta name="twitter:image" content="https://7dul2.github.io/breadboard-studio/social-card.png" />
 
@@ -45,36 +45,36 @@
           {
             "@type": "WebApplication",
             "name": "Breadboard Studio",
-            "alternateName": "面包板工作台",
+            "alternateName": "Breadboard workbench",
             "url": "https://7dul2.github.io/breadboard-studio/",
-            "description": "在浏览器里拼面包板或洞洞板、摆元件、自动接线，再按图搭建电路。支持 400/830 孔面包板、5×7 与 7×9 cm 洞洞板、ESP32-S3，带导通高亮、静态校验与 SVG/PNG 导出，也可让 AI Agent 通过 CLI 和 JSON 设计文件参与搭建。",
+            "description": "Lay out breadboards or perfboards, place parts, auto-route wires, then build from the diagram. Supports 400/830-hole breadboards, 5×7 and 7×9 cm perfboards, ESP32-S3, connectivity highlight, static checks, and SVG/PNG export. AI agents can use the same engine via CLI and JSON.",
             "applicationCategory": "DesignApplication",
             "applicationSubCategory": "Electronic design automation",
             "operatingSystem": "Web browser",
-            "browserRequirements": "现代浏览器；实机串口需要 Chromium 系浏览器的 Web Serial",
-            "inLanguage": "zh-CN",
+            "browserRequirements": "Modern browser; Hardware serial needs Chromium Web Serial",
+            "inLanguage": "en",
             "isAccessibleForFree": true,
             "license": "https://opensource.org/licenses/MIT",
             "codeRepository": "https://github.com/7dul2/breadboard-studio",
             "screenshot": "https://7dul2.github.io/breadboard-studio/screenshots/editor-environment-node.png",
             "featureList": [
-              "一体式 400 / 830 孔面包板与可拆拼装式面包板",
-              "5×7 cm 与 7×9 cm 洞洞板，可切换元件面与焊接面",
-              "孔位导通高亮与同组孔、导通网络查看",
-              "自动排线：按引脚角色规划电源、GND、I²C 与 GPIO",
-              "静态校验：同孔冲突、脱格、板体碰撞、电源短路",
-              "接线向导按线号逐根指导，并保存完成进度",
-              "导出 .breadboard.json、SVG 与 PNG",
-              "在隔离沙箱里真实执行主控程序并驱动虚拟 OLED",
-              "AI Agent 可通过 CLI 与 JSON 设计文件完成同样操作"
+              "Integrated 400 / 830-hole breadboards and modular spliceable boards",
+              "5×7 cm and 7×9 cm perfboards with component / solder side flip",
+              "Hole connectivity highlight and net inspection",
+              "Auto-wiring for power, GND, I²C and GPIO by pin role",
+              "Static checks: hole conflicts, off-grid pins, body collisions, power shorts",
+              "Wire-by-wire build guide with progress",
+              "Export .breadboard.json, SVG and PNG",
+              "Run MCU programs in an isolated sandbox driving a virtual OLED",
+              "AI agents can drive the same engine via CLI and JSON"
             ],
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
           },
           {
             "@type": "WebSite",
             "name": "Breadboard Studio",
             "url": "https://7dul2.github.io/breadboard-studio/",
-            "inLanguage": "zh-CN"
+            "inLanguage": "en"
           }
         ]
       }
@@ -91,7 +91,7 @@
         max-width: 46rem;
         margin: 0 auto;
         padding: 3rem 1.25rem;
-        font: 16px/1.75 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+        font: 16px/1.75 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         color: #23231f;
       }
       .bbs-intro h1 { font-size: 1.9rem; line-height: 1.3; margin: 0 0 0.5rem; }
@@ -109,8 +109,8 @@
       }
     </style>
     <script>
-      // 首帧前写好 <html data-theme>（issue #23）：等 React 起来再切会先闪一下浅色。
-      // key 与解析规则必须和 apps/web/src/theme.ts 保持一致。
+      // Write <html data-theme> before first paint (issue #23).
+      // Key and rules must match apps/web/src/theme.ts.
       (function () {
         try {
           var pref = localStorage.getItem('breadboard-studio.v1.theme');
@@ -125,46 +125,42 @@
   <body>
     <!--
       This is the site's only crawlable prose. The editor is client-rendered, so before
-      React mounts there is nothing else here: Google and Bing may run JS on a delayed
-      second pass, but AI crawlers (GPTBot, ClaudeBot, PerplexityBot) and Baidu do not
-      run it at all, and would otherwise index an empty page.
-
-      React's createRoot clears the container on mount (react-dom's
-      clearContainerSparingly), so this disappears the instant the app is ready. Keep it
-      accurate — it doubles as the pre-hydration screen a slow connection sees.
+      React mounts there is nothing else here.
+      React's createRoot clears the container on mount, so this disappears when the app is ready.
     -->
     <div id="root">
       <div class="bbs-intro">
         <h1>Breadboard Studio</h1>
-        <p class="bbs-intro-tagline">在浏览器里拼面包板或洞洞板、摆元件、自动接线，再按图搭建你的电路。</p>
+        <p class="bbs-intro-tagline">Lay out breadboards or perfboards, place parts, auto-route wires, then build from the diagram.</p>
         <p>
-          一个开源的面包板与洞洞板布局工具。你可以直接操作画布，也可以让 AI Agent 通过 CLI 和 JSON
-          设计文件参与搭建——两种方式共用同一套孔位、导通关系和校验规则。无需安装或登录。
+          An open-source breadboard and perfboard layout tool. Work on the canvas yourself, or let an AI agent
+          drive the same hole grid, connectivity model, and validation rules via CLI and JSON design files.
+          No install or login required.
         </p>
 
-        <h2>可以做什么</h2>
+        <h2>What you can do</h2>
         <ul>
-          <li>按实物结构拼板：一体式 400 / 830 孔面包板、可拆拼装式，以及 5×7 cm、7×9 cm 洞洞板。</li>
-          <li>洞洞板每个镀锡焊盘默认独立不导通，元件可直接焊在孔位，画布可在元件面与焊接面之间切换。</li>
-          <li>点击孔位查看同组孔与整个导通网络的高亮，检查连接关系。</li>
-          <li>多选主控与外设后自动排线，按引脚角色规划电源、GND、I²C 与 GPIO，可选择杜邦线或硬质跳线。</li>
-          <li>静态校验会报告同孔冲突、脱格、板体碰撞和电源对地短路。</li>
-          <li>接线向导按线号逐根列出两端孔位与颜色，并保存完成进度。</li>
-          <li>设计导出为 <code>.breadboard.json</code>，也可以导出 SVG 或 PNG 分享布局。</li>
-          <li>在隔离沙箱里真实执行主控程序：驱动板载 RGB、打印串口、经真实 I²C 总线把画面写进 OLED。</li>
+          <li>Build like the real board: integrated 400 / 830-hole breadboards, modular spliceable boards, and 5×7 / 7×9 cm perfboards.</li>
+          <li>On perfboards every pad is independent by default; flip between component and solder sides.</li>
+          <li>Click a hole to highlight its group and the full net.</li>
+          <li>Multi-select an MCU and peripherals, then auto-route power, GND, I²C and GPIO with Dupont or hard jumpers.</li>
+          <li>Static checks report hole conflicts, off-grid pins, body collisions, and power-to-ground shorts.</li>
+          <li>Wiring guide lists each wire by ends and colour, and tracks progress.</li>
+          <li>Export <code>.breadboard.json</code>, SVG or PNG.</li>
+          <li>Run MCU programs in an isolated sandbox: on-board RGB, serial console, and I²C OLED framebuffer.</li>
         </ul>
 
-        <h2>支持的元件</h2>
+        <h2>Built-in parts</h2>
         <p>
-          内置 ESP32-S3 N16R8、XIAO ESP32-S3 Sense、0.96 英寸 SSD1315 OLED、KY-040
-          旋转编码器、轻触按键、TTP224 触摸模块、SHT41 / BMP390 / LTR390 / SEN66
-          传感器与供电模块等；也可以在元件库导入自定义定义，无需修改应用代码。
+          Includes ESP32-S3 N16R8, XIAO ESP32-S3 Sense, 0.96″ SSD1315 OLED, KY-040 encoder, tactile buttons,
+          TTP224 touch, SHT41 / BMP390 / LTR390 / SEN66 sensors and power modules. Import custom definitions
+          from the Parts library without changing app code.
         </p>
 
-        <nav aria-label="站内导航">
+        <nav aria-label="Site navigation">
           <!--bbs-docs-nav-->
           <br />
-          源码：<a href="https://github.com/7dul2/breadboard-studio">GitHub</a>（MIT 许可）
+          Source: <a href="https://github.com/7dul2/breadboard-studio">GitHub</a> (MIT)
         </nav>
       </div>
     </div>

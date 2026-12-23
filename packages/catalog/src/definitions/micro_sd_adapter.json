@@ -1,6 +1,5 @@
 {
   "kind": "component",
-  "featured": true,
   "id": "micro_sd_adapter",
   "version": 1,
   "name": "MicroSD 卡转接板（SPI，6 针）",

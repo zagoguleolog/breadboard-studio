@@ -28,14 +28,14 @@ export function IoInspector() {
   return (
     <div className="sim-nets-wrap" data-testid="sim-nets">
       {nets.length === 0 ? (
-        <p className="muted small">设计里还没有导通的网络。</p>
+        <p className="muted small">There are no conducting nets in the design yet.</p>
       ) : (
         <table className="sim-nets">
           <thead>
             <tr>
-              <th>网络</th>
-              <th>成员</th>
-              <th>值</th>
+              <th>Net</th>
+              <th>Members</th>
+              <th>Value</th>
             </tr>
           </thead>
           <tbody>

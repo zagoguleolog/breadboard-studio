@@ -79,7 +79,7 @@ scope.onmessage = (event: MessageEvent<HostCommand>): void => {
   booting ??= boot().then(
     () => drain(),
     (error: unknown) => {
-      reportFatal(command.sessionId, `仿真运行时无法加载：${error instanceof Error ? error.message : String(error)}`);
+      reportFatal(command.sessionId, `The simulation runtime could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
     }
   );
 };

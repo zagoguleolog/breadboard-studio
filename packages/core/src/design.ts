@@ -3,7 +3,7 @@ import { SCHEMA_VERSION, migrateDesign, validateDesignSchema } from '@breadboard
 import { CATALOG_ID, CATALOG_VERSION } from '@breadboard-studio/catalog';
 import { canonicalJson, sha256Hex } from './hash.js';
 
-export function createEmptyDesign(name = '未命名项目'): DesignDocument {
+export function createEmptyDesign(name = 'Untitled project'): DesignDocument {
   const now = new Date().toISOString();
   return {
     schema_version: SCHEMA_VERSION,
@@ -42,7 +42,7 @@ export function loadDesign(input: string | unknown): LoadResult {
     try {
       raw = JSON.parse(input);
     } catch (e) {
-      return { ok: false, errors: [{ path: '/', message: `JSON 解析失败：${(e as Error).message}` }] };
+      return { ok: false, errors: [{ path: '/', message: `Failed to parse JSON: ${(e as Error).message}` }] };
     }
   }
   const mig = migrateDesign(raw);

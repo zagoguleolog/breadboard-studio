@@ -88,3 +88,15 @@ export function RotateIcon() {
     </Glyph>
   );
 }
+
+/** Reload from disk: circular arrows. */
+export function ReloadIcon() {
+  return (
+    <Glyph>
+      <path d="M2.8 8a5.2 5.2 0 0 1 9.3-3.2" />
+      <path d="M12.2 2.6v2.8H9.4" />
+      <path d="M13.2 8a5.2 5.2 0 0 1-9.3 3.2" />
+      <path d="M3.8 13.4V10.6H6.6" />
+    </Glyph>
+  );
+}

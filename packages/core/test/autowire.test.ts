@@ -385,7 +385,7 @@ describe('auto wire', () => {
     const base = build([...oneBoard, { op: 'add_component', component: { id: 'mcu', model: 'xiao_esp32s3_sense@1', placement: { kind: 'board', board_id: 'bb', anchor_hole: 'b3', anchor_pin: 'D6', rotation_deg: 90 } } }]);
     const asBoard = applyOps(base, [{ op: 'auto_wire', host: 'bb', components: ['mcu'] }]);
     expect(asBoard.ok).toBe(false);
-    if (!asBoard.ok) expect(asBoard.error.message).toContain('面包板');
+    if (!asBoard.ok) expect(asBoard.error.message).toContain('is a board');
     const missing = applyOps(base, [{ op: 'auto_wire', host: 'mcu', components: ['ghost'] }]);
     expect(missing.ok).toBe(false);
     const nothing = applyOps(base, [{ op: 'auto_wire', host: 'mcu', components: ['mcu'] }]);
@@ -408,7 +408,7 @@ describe('auto wire', () => {
       expect(global.plan.optimization.greedy_objective_um).toBe(greedy.plan.optimization.objective_um);
       expect(global.plan.connections.length, name).toBeGreaterThanOrEqual(greedy.plan.connections.length);
       expect(global.plan.unresolved).toEqual([]);
-      expect(global.plan.optimization.notes.some((n) => n.includes('穷举') || n.includes('枚举'))).toBe(true);
+      expect(global.plan.optimization.notes.some((n) => n.includes('exhaustive') || n.includes('enumerated'))).toBe(true);
       // The planner budget is cooperative: a single search step may cross its deadline.
       expect(global.plan.optimization.elapsed_ms).toBeLessThan(6000);
       const a = analyzeDesign(global.design);
@@ -416,7 +416,7 @@ describe('auto wire', () => {
       expect(a.results.some((r) => r.code === 'net_intent_open'), name).toBe(false);
       // The summary tells the user what was searched and how it compares.
       const summary = global.results.find((r) => r.code === 'auto_wire_summary')!;
-      expect(summary.message).toMatch(/全局|贪心/);
+      expect(summary.message).toMatch(/global|greedy/i);
     }
     // The two-board example is small enough for an exhaustive search and the global plan is strictly better there.
     const env = autoWire(bare(loadExample('environment_node.breadboard.json')), 'mcu', ['sht41', 'bmp390', 'ltr390', 'sen66', 'psu'], { time_budget_ms: 5000 });
@@ -521,7 +521,7 @@ describe('auto wire: I²C address conflicts', () => {
     expect(r.plan.config_changes.some((c) => c.path === 'config.i2c_address')).toBe(false);
     const stuck = r.plan.unresolved.filter((u) => u.code === 'i2c_address_conflict');
     expect(stuck.length).toBe(2);
-    expect(stuck[0]!.suggestion).toContain('多路复用器');
+    expect(stuck[0]!.suggestion).toContain('multiplexer');
     expect(analyzeDesign(r.design).summary.error).toBe(0);
     // Rule engine: a second device at 0x53 forced onto bus 1 by hand is a conflict on that bus only.
     const bus1 = r.plan.i2c_buses.find((b) => b.index === 1)!;
@@ -533,6 +533,6 @@ describe('auto wire: I²C address conflicts', () => {
     if (!forced.ok) return;
     const conflict = forced.results.filter((x) => x.code === 'i2c_address_conflict');
     expect(conflict.length).toBe(1);
-    expect(conflict[0]!.message).toContain('第 2 条总线');
+    expect(conflict[0]!.message).toContain('bus 2');
   });
 });

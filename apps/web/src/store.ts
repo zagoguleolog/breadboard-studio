@@ -73,10 +73,10 @@ export interface WireDraft {
 }
 
 export const EXAMPLES: { key: string; name: string; doc: unknown }[] = [
-  { key: 'desk_device', name: '桌面设备：ESP32-S3 + OLED + 触摸键', doc: deskExample },
-  { key: 'environment_node', name: '双面包板环境节点：XIAO + 传感器 + SEN66', doc: envExample },
-  { key: 'stress_test', name: '性能测试：4 板 / 20 模块 / 100 线', doc: stressExample },
-  { key: 'touch_display', name: '触摸显示：N16R8 + TTP223 + SSD1315（含程序）', doc: touchExample }
+  { key: 'desk_device', name: 'Desktop device: ESP32-S3 + OLED + touch key', doc: deskExample },
+  { key: 'environment_node', name: 'Dual-breadboard environment node: XIAO + sensors + SEN66', doc: envExample },
+  { key: 'stress_test', name: 'Performance test: 4 boards / 20 modules / 100 wires', doc: stressExample },
+  { key: 'touch_display', name: 'Touch display: N16R8 + TTP223 + SSD1315 (with program)', doc: touchExample }
 ];
 
 /** Ops that only touch programs / launch configuration and never the electrical topology. */
@@ -235,15 +235,15 @@ function restoreInitial(): InitialRestore {
   if (stored) return { design: stored, notice: null };
   const text = readCurrentText();
   const rec = text ? recoverByExplicitDowngrade(text) : null;
-  if (!rec) return { design: createEmptyDesign('未命名项目'), notice: null };
+  if (!rec) return { design: createEmptyDesign('Untitled project'), notice: null };
   saveCurrent(rec.design);
   return {
     design: rec.design,
     notice: {
-      text: `本地项目 ${rec.design.metadata.name} 按新版校验无法载入：${rec.demoted.length} 处内嵌定义标着 verified 却没有证据记录。已显式降级为 approximate 并载入。`,
+      text: `Local project ${rec.design.metadata.name} cannot be loaded under the new validation: ${rec.demoted.length} embedded definitions are marked verified but have no evidence records. They were explicitly downgraded to approximate and loaded.`,
       details: [
-        `降级的声明：${describeDemoted(rec.demoted)}；降级记录已写入 status_notes，并存回本地槽位以免每次启动重复提示。`,
-        '原始导出文件（如有）未被改动；补齐 evidence 并复核后可以再升级（docs/VERIFICATION.md）。',
+        `Downgraded claims: ${describeDemoted(rec.demoted)}; the downgrade is recorded in status_notes and saved back to the local slot so you are not prompted on every start.`,
+        'The original exported file (if any) is unchanged; after adding evidence and reviewing, you can upgrade again (docs/VERIFICATION.md).',
       ]
     }
   };
@@ -292,14 +292,14 @@ const useStore = create<State>((set, get) => {
     apply(ops, label) {
       const { design, past } = get();
       if (topologyGuard && !topologyGuard() && ops.some((op) => !NON_TOPOLOGY_OPS.has(op.op))) {
-        const message = '仿真会话进行中：先点“停止”再修改设计';
+        const message = 'A simulation session is in progress: click “Stop” before editing the design';
         get().toast('error', message);
         return { ok: false, error: { code: 'op_failed', message } };
       }
       const r = applyOps(design, ops, { catalog: builtinCatalog() });
       if (!r.ok) {
         const details = r.error.results?.map((x) => `${x.code}: ${x.message}`) ?? r.error.issues?.map((i) => `${i.path} ${i.message}`) ?? [];
-        get().toast('error', `${label ?? '操作'}未应用：${r.error.message}`, details.slice(0, 6));
+        get().toast('error', `${label ?? 'Operation'} not applied: ${r.error.message}`, details.slice(0, 6));
         return r;
       }
       const next = r.design;
@@ -441,18 +441,18 @@ const useStore = create<State>((set, get) => {
       if (!r.ok || !r.design) {
         set({ dslErrors: r.errors.map((e) => `${e.path}: ${e.message}`) });
         const rec = recoverByExplicitDowngrade(get().dslText);
-        get().toast('error', 'DSL 草稿有格式错误，未应用；画布保持不变。', rec ? ['错误来自缺少证据记录的 verified 内嵌定义：把相应状态改为 approximate 即可通过；用“项目 → 导入”打开同一文件时会执行同样的显式降级。'] : undefined);
+        get().toast('error', 'The DSL draft has format errors and was not applied; the canvas is unchanged.', rec ? ['The errors come from verified embedded definitions with no evidence records: change those statuses to approximate to pass. Opening the same file with “Project → Import” performs the same explicit downgrade.'] : undefined);
         return;
       }
       // A draft taken before an artwork save still parses and still applies — and
       // takes the custom drawing with it. Say so; the change is one ⌘Z away.
       const dropped = droppedDefinitions(get().design, r.design);
-      const res = get().apply([{ op: 'replace_design', design: r.design }], '应用 DSL');
+      const res = get().apply([{ op: 'replace_design', design: r.design }], 'Apply DSL');
       if (res.ok) {
         set({ dslDirty: false, dslErrors: [], dslText: serializeDesign(res.design) });
-        get().toast('success', `DSL 已应用（revision ${res.revision}）。`);
+        get().toast('success', `DSL applied (revision ${res.revision}).`);
         if (dropped.length) {
-          get().toast('error', `草稿里没有这些型号的自定义绘图，它们已退回元件库版本：${dropped.join('、')}。撤销（⌘Z）可以找回。`, ['自定义绘图只存在于项目文档里；要让它对所有项目生效，请在外观编辑器里用“写回元件库”。']);
+          get().toast('error', `The draft has no custom drawings for these models, so they reverted to the library version: ${dropped.join(', ')}. Undo (⌘Z) to get them back.`, ['Custom drawings live only in the project document; to apply one to all projects, use “Write back to library” in the appearance editor.']);
         }
       } else {
         set({ dslErrors: res.error.results?.map((x) => `${x.code}: ${x.message}`) ?? [res.error.message] });
@@ -486,19 +486,19 @@ const useStore = create<State>((set, get) => {
       scheduleSave(d, set);
     },
     newProject() {
-      get().replaceDesign(createEmptyDesign('未命名项目'));
-      get().toast('info', '已新建空项目。旧项目可通过“项目 → 恢复上一个项目”找回。');
+      get().replaceDesign(createEmptyDesign('Untitled project'));
+      get().toast('info', 'Created a new empty project. Get the old one back with “Project → Restore previous project”.');
     },
     loadExample(key) {
       const ex = EXAMPLES.find((e) => e.key === key);
       if (!ex) return;
       const r = loadDesign(JSON.parse(JSON.stringify(ex.doc)));
       if (!r.ok || !r.design) {
-        get().toast('error', '示例加载失败', r.errors.map((e) => e.message));
+        get().toast('error', 'Failed to load the example', r.errors.map((e) => e.message));
         return;
       }
       get().replaceDesign(r.design);
-      get().toast('success', `已载入示例：${r.design.metadata.name}`);
+      get().toast('success', `Loaded example: ${r.design.metadata.name}`);
     },
     importJson(text) {
       const r = loadDesign(text);
@@ -507,19 +507,19 @@ const useStore = create<State>((set, get) => {
         if (rec) {
           get().replaceDesign(rec.design);
           const a = analysisOf(rec.design);
-          get().toast(a.hasBlocking ? 'error' : 'info', `已导入 ${rec.design.metadata.name}：其中 ${rec.demoted.length} 处内嵌定义标着 verified 却没有证据记录，已显式降级为 approximate。`, [
-            `降级的声明：${describeDemoted(rec.demoted)}；已写入 status_notes。原文件未被改动，这不是校验放行。`,
-            '导入不可 ⌘Z（replaceDesign 会清历史），“项目 → 恢复上一个项目”可回到导入前的项目。',
+          get().toast(a.hasBlocking ? 'error' : 'info', `Imported ${rec.design.metadata.name}: ${rec.demoted.length} embedded definitions were marked verified but had no evidence records, so they were explicitly downgraded to approximate.`, [
+            `Downgraded claims: ${describeDemoted(rec.demoted)}; recorded in status_notes. The original file is unchanged, and this is not a validation pass.`,
+            'Import cannot be undone with ⌘Z (replaceDesign clears history); “Project → Restore previous project” returns to the project before the import.',
           ]);
           return { ok: true, errors: [] };
         }
         const errors = r.errors.map((e) => `${e.path}: ${e.message}`);
-        get().toast('error', '导入失败：文件格式不符合 .breadboard.json schema，当前项目未改变。', errors.slice(0, 8));
+        get().toast('error', 'Import failed: the file does not match the .breadboard.json schema; the current project is unchanged.', errors.slice(0, 8));
         return { ok: false, errors };
       }
       get().replaceDesign(r.design);
       const a = analysisOf(r.design);
-      get().toast(a.hasBlocking ? 'error' : 'success', `已导入 ${r.design.metadata.name}（revision ${r.design.metadata.revision}）${a.hasBlocking ? '，但存在结构错误，请查看校验面板' : ''}`);
+      get().toast(a.hasBlocking ? 'error' : 'success', `Imported ${r.design.metadata.name} (revision ${r.design.metadata.revision})${a.hasBlocking ? ', but there are structural errors; check the validation panel' : ''}`);
       return { ok: true, errors: [] };
     },
     restorePrevious() {
@@ -529,16 +529,16 @@ const useStore = create<State>((set, get) => {
         const rec = text ? recoverByExplicitDowngrade(text) : null;
         if (rec) {
           get().replaceDesign(rec.design);
-          get().toast('info', `已恢复 ${rec.design.metadata.name}：其中 ${rec.demoted.length} 处内嵌定义标着 verified 却没有证据记录，已显式降级为 approximate。`, [
-            `降级的声明：${describeDemoted(rec.demoted)}；已写入 status_notes，原文件未被改动。`,
+          get().toast('info', `Restored ${rec.design.metadata.name}: ${rec.demoted.length} embedded definitions were marked verified but had no evidence records, so they were explicitly downgraded to approximate.`, [
+            `Downgraded claims: ${describeDemoted(rec.demoted)}; recorded in status_notes. The original file is unchanged.`,
           ]);
           return;
         }
-        get().toast('info', '没有可恢复的上一个项目。');
+        get().toast('info', 'There is no previous project to restore.');
         return;
       }
       get().replaceDesign(prev);
-      get().toast('success', `已恢复：${prev.metadata.name}`);
+      get().toast('success', `Restored: ${prev.metadata.name}`);
     },
 
     toast(kind, text, details) {
@@ -562,7 +562,7 @@ const useStore = create<State>((set, get) => {
         else if (design.components.some((c) => c.id === id)) ops.push({ op: 'remove_component', id, cascade: true });
         else if (design.boards.some((b) => b.id === id)) ops.push({ op: 'remove_board', id, cascade: true });
       }
-      const r = get().apply(ops, '删除');
+      const r = get().apply(ops, 'Delete');
       if (r.ok) set({ selectedIds: [] });
     },
     rotateSelection() {
@@ -572,7 +572,7 @@ const useStore = create<State>((set, get) => {
         if (design.components.some((c) => c.id === id)) ops.push({ op: 'rotate_component', id, by_deg: 90 });
         else if (design.boards.some((b) => b.id === id)) ops.push({ op: 'rotate_board', id, by_deg: 90 });
       }
-      if (ops.length) get().apply(ops, '旋转');
+      if (ops.length) get().apply(ops, 'Rotate');
     },
     duplicateSelection() {
       const { selectedIds, design } = get();
@@ -584,7 +584,7 @@ const useStore = create<State>((set, get) => {
         if (c) {
           const nid = nextIdFor(draft, `${c.model.split('@')[0]}_`);
           const pl = c.placement.kind === 'off_board' ? { ...c.placement, position_um: [c.placement.position_um[0] + 20000, c.placement.position_um[1] + 20000] as [number, number] } : { kind: 'off_board' as const, position_um: [0, 0] as [number, number], rotation_deg: c.placement.rotation_deg };
-          const copy = { ...JSON.parse(JSON.stringify(c)), id: nid, placement: pl, name: c.name ? `${c.name} 副本` : undefined };
+          const copy = { ...JSON.parse(JSON.stringify(c)), id: nid, placement: pl, name: c.name ? `${c.name} copy` : undefined };
           ops.push({ op: 'add_component', component: copy });
           draft = { ...draft, components: [...draft.components, copy] };
           newIds.push(nid);
@@ -593,16 +593,16 @@ const useStore = create<State>((set, get) => {
         const b = draft.boards.find((x) => x.id === id);
         if (b) {
           const nid = nextIdFor(draft, 'bb_');
-          ops.push({ op: 'add_board', board: { id: nid, model: b.model, name: b.name ? `${b.name} 副本` : undefined, attach_to: { board_id: b.id, side: 'bottom', gap_um: 5000, grid_align: true }, rotation_deg: b.rotation_deg } });
+          ops.push({ op: 'add_board', board: { id: nid, model: b.model, name: b.name ? `${b.name} copy` : undefined, attach_to: { board_id: b.id, side: 'bottom', gap_um: 5000, grid_align: true }, rotation_deg: b.rotation_deg } });
           draft = { ...draft, boards: [...draft.boards, { ...b, id: nid }] };
           newIds.push(nid);
         }
       }
       if (!ops.length) return;
-      const r = get().apply(ops, '复制');
+      const r = get().apply(ops, 'Duplicate');
       if (r.ok) {
         set({ selectedIds: newIds });
-        get().toast('info', '副本已创建（元件副本放在板外，拖到目标位置即可）。');
+        get().toast('info', 'Copy created (component copies are placed off-board; drag them where you want).');
       }
     },
     copySelection() {
@@ -623,7 +623,7 @@ const useStore = create<State>((set, get) => {
       }
       if (!components.length && !boards.length) {
         // Wires are the common case here: they are addresses into a layout, not parts.
-        get().toast('info', selectedIds.length ? '选中的对象不能复制（导线不能单独复制，请复制它两端的元件）。' : '先选中元件或面包板再复制。');
+        get().toast('info', selectedIds.length ? 'The selected objects cannot be copied (wires cannot be copied on their own; copy the components at both ends).' : 'Select a component or breadboard before copying.');
         return;
       }
       const first = components[0];
@@ -631,8 +631,8 @@ const useStore = create<State>((set, get) => {
       const payload: ClipboardPayload = { components, boards, refUm };
       set({ clipboard: payload });
       saveClipboard(payload);
-      const what = [components.length ? `${components.length} 个元件` : '', boards.length ? `${boards.length} 块面包板` : ''].filter(Boolean).join('、');
-      get().toast('info', `已复制 ${what}。按 ⌘V 粘贴到指针所在的孔位（导线不随复制）。`);
+      const what = [components.length ? `${components.length} components` : '', boards.length ? `${boards.length} breadboards` : ''].filter(Boolean).join(', ');
+      get().toast('info', `Copied ${what}. Press ⌘V to paste at the hole under the pointer (wires are not copied).`);
     },
     cutSelection() {
       const before = get().clipboard;
@@ -652,7 +652,7 @@ const useStore = create<State>((set, get) => {
       if (missing.length) {
         // Pasting into another project whose catalog lacks the model: say so rather
         // than dropping half the paste on the floor.
-        get().toast('error', `粘贴失败：本项目的元件库里没有 ${missing.join('、')}。`);
+        get().toast('error', `Paste failed: the parts library of this project has no ${missing.join(', ')}.`);
         return;
       }
 
@@ -685,7 +685,7 @@ const useStore = create<State>((set, get) => {
 
       const staged = applyOps(design, addOps, { catalog, allow_blocking: true });
       if (!staged.ok) {
-        get().toast('error', `粘贴失败：${staged.error.message}`);
+        get().toast('error', `Paste failed: ${staged.error.message}`);
         return;
       }
       // Snap against the staged document, then commit adds and moves as ONE transaction,
@@ -701,7 +701,7 @@ const useStore = create<State>((set, get) => {
         if (pasted?.def.render.style !== 'perfboard') snapOps.push({ op: 'move_board', id: newBoardIds[0], position_um: snapBoardPosition(model, newBoardIds[0], [0, 0]) });
       }
 
-      const r = get().apply([...addOps, ...snapOps], '粘贴');
+      const r = get().apply([...addOps, ...snapOps], 'Paste');
       if (!r.ok) return;
       const ids = [...newBoardIds, ...newComponentIds];
       set({ selectedIds: ids });
@@ -709,7 +709,7 @@ const useStore = create<State>((set, get) => {
         const placed = r.design?.components.find((c) => c.id === id);
         return placed?.placement.kind !== 'board';
       });
-      if (loose.length) get().toast('info', `已粘贴，其中 ${loose.length} 个元件没落到孔位上（板外），拖动即可插进去。`);
+      if (loose.length) get().toast('info', `Pasted; ${loose.length} components did not land on holes (off-board), drag them to plug them in.`);
     },
     toggleLockSelection() {
       const { selectedIds, design } = get();
@@ -718,7 +718,7 @@ const useStore = create<State>((set, get) => {
         const obj = [...design.boards, ...design.components, ...design.wires].find((o) => o.id === id);
         if (obj) ops.push({ op: 'update_property', id, path: 'locked', value: !obj.locked });
       }
-      if (ops.length) get().apply(ops, '锁定/解锁');
+      if (ops.length) get().apply(ops, 'Lock/unlock');
     }
   };
 });

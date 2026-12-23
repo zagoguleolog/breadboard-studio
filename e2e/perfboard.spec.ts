@@ -125,7 +125,7 @@ test.describe('洞洞板（issue #27）', () => {
     await page.getByTestId('toggle-solder-side').click();
     // R2.7：HUD 要说清是哪块板在焊接面
     await expect(page.getByTestId('canvas-hud')).toContainText('焊接面：bb_1');
-    await expect(page.locator('.board-side-label')).toHaveText('焊接面');
+    await expect(page.locator('.board-side-label')).toHaveText('Solder side');
 
     const padSolder = await page.locator('[data-hole="bb_1.D5"].hole').boundingBox();
     const pinSolder = await page.locator('[data-pin="ttp224_1.VCC"]').first().boundingBox();

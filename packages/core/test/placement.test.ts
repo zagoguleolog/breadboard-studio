@@ -65,7 +65,7 @@ describe('placement', () => {
     expect(shorted.every((r) => !r.blocking)).toBe(true);
     const rail = build([...oneBoard, { op: 'add_component', component: { id: 'led', model: 'led_5mm@1', placement: { kind: 'board', board_id: 'bb', anchor_hole: 'top_inner_3', anchor_pin: 'A', rotation_deg: 0 } } }]);
     const b = analyzeDesign(rail);
-    expect(b.results.some((r) => r.code === 'pins_shorted_by_board' && r.message.includes('电源轨'))).toBe(true);
+    expect(b.results.some((r) => r.code === 'pins_shorted_by_board' && r.message.includes('power rail'))).toBe(true);
   });
 
   it('distinguishes holes occupied by pins from holes blocked by the body', () => {

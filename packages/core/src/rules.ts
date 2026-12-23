@@ -47,7 +47,7 @@ function loadThroughPassives(model: DesignModel, conn: Connectivity, net: Net, p
   const volts = supply.length ? Math.max(...supply) : null;
   const objects = [...new Set([...powers, ...grounds].map((p) => p.pc.instance.id)), ...onNet.map((p) => p.componentId)];
   const endpoints = [...powers, ...grounds].map((p) => p.key);
-  const named = onNet.map((p) => p.componentId).join('、');
+  const named = onNet.map((p) => p.componentId).join(', ');
 
   // In series the current is set by the total; in parallel by the smallest. A
   // single passive is the common case and both agree there, so v0.2 reports the
@@ -55,23 +55,23 @@ function loadThroughPassives(model: DesignModel, conn: Connectivity, net: Net, p
   const ohms = onNet.reduce<number | null>((sum, p) => (sum === null || p.ohms === null ? null : sum + p.ohms), 0);
   if (volts === null || ohms === null) {
     return [
-      res('needs_review', 'passive_load_unknown', 'evidence', `电源与地之间经 ${named} 相连，但${volts === null ? '电源电压' : '阻值'}未知，无法估算电流`, objects, {
+      res('needs_review', 'passive_load_unknown', 'evidence', `Power and ground are connected through ${named}, but the ${volts === null ? 'supply voltage' : 'resistance'} is unknown, so the current cannot be estimated`, objects, {
         endpoints,
-        suggestion: '在元件参数里填写阻值（如 220 或 4.7k），或核对供电电压。'
+        suggestion: 'Enter the resistance in the component parameters (e.g. 220 or 4.7k), or check the supply voltage.'
       })
     ];
   }
   if (ohms === 0) {
     return [
-      res('error', 'power_ground_short', 'net', `电源与地经 ${named} 相连，但阻值为 0 Ω，等效直接短路`, objects, { endpoints, suggestion: '换一个有阻值的电阻。' })
+      res('error', 'power_ground_short', 'net', `Power and ground are connected through ${named}, but the resistance is 0 Ω, which is effectively a direct short`, objects, { endpoints, suggestion: 'Use a resistor with a non-zero value.' })
     ];
   }
   const mA = (volts / ohms) * 1000;
-  const detail = `电源与地之间经 ${named} 相连：${voltageName(volts)} / ${ohms} Ω ≈ ${mA.toFixed(mA < 10 ? 1 : 0)} mA`;
+  const detail = `Power and ground are connected through ${named}: ${voltageName(volts)} / ${ohms} Ω ≈ ${mA.toFixed(mA < 10 ? 1 : 0)} mA`;
   // 100 mA is not a datasheet limit, it is the point where a breadboard build is
   // usually a mistake rather than a design; the message says so.
   if (mA > 100) {
-    return [res('warning', 'passive_load_excessive', 'net', `${detail}，对面包板供电来说偏大，请确认这是有意为之`, objects, { endpoints, suggestion: '提高阻值，或确认电源与元件的额定电流。' })];
+    return [res('warning', 'passive_load_excessive', 'net', `${detail}, which is high for a breadboard supply; confirm this is intentional`, objects, { endpoints, suggestion: 'Increase the resistance, or check the current ratings of the supply and the component.' })];
   }
   return [res('info', 'passive_load', 'net', detail, objects, { endpoints })];
 }
@@ -128,17 +128,17 @@ function diodeAcrossSupplies(model: DesignModel, conn: Connectivity): R[] {
   }
   const results: R[] = [];
   for (const { diodes, diodePins, anodePins, cathodeGrounds } of bridging.values()) {
-    const named = [...new Set(diodes)].join('、');
+    const named = [...new Set(diodes)].join(', ');
     results.push(
       res(
         'error',
         'power_ground_short',
         'net',
-        `电源与地经 ${named} 正向相连：二极管正向导通，等效直接短路（压降约 0.7 V，电流只受电源与线路限制）`,
+        `Power and ground are connected through ${named} in the forward direction: the diode conducts, which is effectively a direct short (about 0.7 V drop; current is limited only by the supply and wiring)`,
         [...new Set([...diodes, ...anodePins.map((p) => p.pc.instance.id), ...cathodeGrounds.map((p) => p.pc.instance.id)])],
         {
           endpoints: [...diodePins, ...anodePins.map((p) => p.key), ...cathodeGrounds.map((p) => p.key)],
-          suggestion: `跨在电源上的二极管要串限流电阻；确认 ${named} 的方向（阳极 → 阴极）后移除或改接。`
+          suggestion: `A diode across the supply needs a series current-limiting resistor; check the orientation of ${named} (anode → cathode), then remove or rewire it.`
         }
       )
     );
@@ -208,7 +208,7 @@ export function i2cBuses(pc: PlacedComponent): I2cBus[] {
 }
 
 export function busLabel(ctl: PlacedComponent, bus: I2cBus): string {
-  return bus.index === 0 ? ctl.instance.id : `${ctl.instance.id} 第 ${bus.index + 1} 条总线（${bus.sda}/${bus.scl}）`;
+  return bus.index === 0 ? ctl.instance.id : `${ctl.instance.id} bus ${bus.index + 1} (${bus.sda}/${bus.scl})`;
 }
 
 /** Effective I²C address from config (explicit null = unknown) or the catalog default. */
@@ -243,9 +243,9 @@ export function checkModel(model: DesignModel): CheckOutput {
       const zOverlap = a.zRange[0] < b.zRange[1] && b.zRange[0] < a.zRange[1];
       if (!zOverlap) continue;
       results.push(
-        res('error', 'body_collision', 'placement', `元件 ${a.instance.id} 与 ${b.instance.id} 的板体在同一高度层重叠`, [a.instance.id, b.instance.id], {
+        res('error', 'body_collision', 'placement', `Bodies of components ${a.instance.id} and ${b.instance.id} overlap at the same height`, [a.instance.id, b.instance.id], {
           blocking: true,
-          suggestion: '移动其中一个元件，或改用立式安装。'
+          suggestion: 'Move one of the components, or mount it upright.'
         })
       );
     }
@@ -268,9 +268,9 @@ export function checkModel(model: DesignModel): CheckOutput {
       const pb = model.boards.get(first.board_id)!;
       const kind = pb.resolved.holes.get(first.hole)!.kind;
       results.push(
-        res('error', 'pins_shorted_by_board', 'placement', `元件 ${pc.instance.id} 的引脚 ${names.join('、')} 插在同一导通组内（${kind === 'rail' ? '电源轨' : '同列五孔'}），被面包板短接`, [pc.instance.id], {
+        res('error', 'pins_shorted_by_board', 'placement', `Pins ${names.join(', ')} of component ${pc.instance.id} are in the same connected group (${kind === 'rail' ? 'power rail' : 'five-hole column'}) and are shorted by the board`, [pc.instance.id], {
           endpoints: pins.map((p) => holeAddress(p.hole!.board_id, p.hole!.hole)),
-          suggestion: '旋转 90° 让引脚跨越不同列，或把元件移离电源轨。'
+          suggestion: 'Rotate by 90° so the pins span different columns, or move the component off the power rail.'
         })
       );
     }
@@ -306,12 +306,12 @@ export function checkModel(model: DesignModel): CheckOutput {
     if (crossed.length) {
       if (w.instance.route === 'flat') {
         results.push(
-          res('warning', 'wire_crosses_body', 'wire', `硬跳线 ${w.instance.id} 的走线穿过元件 ${crossed.join('、')} 的板体`, [w.instance.id, ...crossed], {
-            suggestion: '改为可跨元件的杜邦线（route = elevated）或调整拐点绕开。未做三维碰撞分析。'
+          res('warning', 'wire_crosses_body', 'wire', `Rigid jumper ${w.instance.id} is routed through the body of component(s) ${crossed.join(', ')}`, [w.instance.id, ...crossed], {
+            suggestion: 'Switch to a Dupont wire that can pass over components (route = elevated), or move the waypoints to go around. No 3D collision analysis is performed.'
           })
         );
       } else {
-        results.push(res('info', 'wire_over_body', 'wire', `杜邦线 ${w.instance.id} 跨越元件 ${crossed.join('、')} 上方（示意，未做三维碰撞分析）`, [w.instance.id, ...crossed]));
+        results.push(res('info', 'wire_over_body', 'wire', `Dupont wire ${w.instance.id} passes over component(s) ${crossed.join(', ')} (illustrative; no 3D collision analysis)`, [w.instance.id, ...crossed]));
       }
     }
   }
@@ -321,8 +321,8 @@ export function checkModel(model: DesignModel): CheckOutput {
       if (c.wire_ids && !c.wire_ids.includes(w.instance.id)) continue;
       if (w.length_um > c.max_um) {
         results.push(
-          res('warning', 'wire_too_long', 'wire', `导线 ${w.instance.id} 估算长度 ${(w.length_um / 1000).toFixed(1)} mm 超过约束 ${c.id} 的 ${(c.max_um / 1000).toFixed(1)} mm`, [w.instance.id, c.id], {
-            suggestion: '估算长度不含插入深度和弯折余量。'
+          res('warning', 'wire_too_long', 'wire', `Wire ${w.instance.id} has an estimated length of ${(w.length_um / 1000).toFixed(1)} mm, over the ${(c.max_um / 1000).toFixed(1)} mm limit of constraint ${c.id}`, [w.instance.id, c.id], {
+            suggestion: 'The estimate excludes insertion depth and bend allowance.'
           })
         );
       }
@@ -332,22 +332,22 @@ export function checkModel(model: DesignModel): CheckOutput {
   // ------------------------------------------------------------ solder bridges
   for (const b of model.bridges.values()) {
     if (!b.valid) {
-      results.push(res('error', 'bridge_bad_endpoint', 'solder_bridge', `焊锡桥 ${b.instance.id} 的端点不是同一块洞洞板上的焊盘`, [b.instance.id], {
-        suggestion: '两端都须指向同一块 render.style = perfboard 的板的焊盘。'
+      results.push(res('error', 'bridge_bad_endpoint', 'solder_bridge', `Endpoints of solder bridge ${b.instance.id} are not pads on the same perfboard`, [b.instance.id], {
+        suggestion: 'Both ends must point to pads on the same board with render.style = perfboard.'
       }));
       continue;
     }
     if (!b.adjacent) {
-      results.push(res('warning', 'bridge_non_adjacent', 'solder_bridge', `焊锡桥 ${b.instance.id} 跨越非相邻焊盘，实物上无法实现`, [b.instance.id], {
+      results.push(res('warning', 'bridge_non_adjacent', 'solder_bridge', `Solder bridge ${b.instance.id} spans non-adjacent pads and cannot be built physically`, [b.instance.id], {
         endpoints: [b.instance.a, b.instance.b],
-        suggestion: '只连接正交相邻的两个焊盘（间距一个孔距）。'
+        suggestion: 'Only connect two orthogonally adjacent pads (one hole pitch apart).'
       }));
     }
     const dup = (model.design.solder_bridges ?? []).filter((s) => s.id !== b.instance.id).some(
       (s) => (s.a === b.instance.a && s.b === b.instance.b) || (s.a === b.instance.b && s.b === b.instance.a)
     );
     if (dup) {
-      results.push(res('error', 'bridge_duplicate', 'solder_bridge', `焊锡桥 ${b.instance.id} 的这一对孔已经被别的桥接占用了`, [b.instance.id]));
+      results.push(res('error', 'bridge_duplicate', 'solder_bridge', `Another solder bridge already connects the same pair of holes as ${b.instance.id}`, [b.instance.id]));
     }
   }
 
@@ -358,7 +358,7 @@ export function checkModel(model: DesignModel): CheckOutput {
     for (const ep of intent.endpoints) {
       const key = resolveAddressKey(model, ep);
       if (!key) {
-        results.push(res('error', 'unknown_reference', 'schema', `网络意图 ${intent.id}（${intent.name}）引用了不存在的端点 ${ep}`, [intent.id], { endpoints: [ep], blocking: true }));
+        results.push(res('error', 'unknown_reference', 'schema', `Net intent ${intent.id} (${intent.name}) references a missing endpoint ${ep}`, [intent.id], { endpoints: [ep], blocking: true }));
         continue;
       }
       const r = conn.full.find(key);
@@ -367,9 +367,9 @@ export function checkModel(model: DesignModel): CheckOutput {
     const groups = [...roots.values()];
     if (groups.length > 1) {
       results.push(
-        res('warning', 'net_intent_open', 'net', `网络 ${intent.name}（${intent.id}）尚未完全连通：${groups.map((g) => `[${g.join(', ')}]`).join(' 与 ')}`, [intent.id], {
+        res('warning', 'net_intent_open', 'net', `Net ${intent.name} (${intent.id}) is not fully connected yet: ${groups.map((g) => `[${g.join(', ')}]`).join(' and ')}`, [intent.id], {
           endpoints: intent.endpoints,
-          suggestion: '在这些端点所在的孔组之间添加导线。声明意图不会自动生成导线。'
+          suggestion: 'Add wires between the hole groups of these endpoints. Declaring an intent does not create wires.'
         })
       );
     }
@@ -381,9 +381,9 @@ export function checkModel(model: DesignModel): CheckOutput {
   for (const net of conn.nets) {
     if (net.intent_ids.length > 1) {
       results.push(
-        res('warning', 'net_intent_merged', 'net', `网络意图 ${net.intent_ids.join(' 与 ')} 实际被连在了同一个网络里`, net.intent_ids, {
+        res('warning', 'net_intent_merged', 'net', `Net intents ${net.intent_ids.join(' and ')} are actually connected into the same net`, net.intent_ids, {
           endpoints: net.pins,
-          suggestion: '检查是否有导线或同列五孔把两个网络短接了。'
+          suggestion: 'Check whether a wire or a shared five-hole column shorts the two nets together.'
         })
       );
     }
@@ -416,11 +416,11 @@ export function checkModel(model: DesignModel): CheckOutput {
       );
       const links = [...new Set(linked.map((p) => p.componentId))];
       results.push(
-        res('error', 'power_ground_short', 'net', `电源与地被直接短接：${shortingPowers.map((p) => p.key).join('、')} 与 ${shortedGrounds.map((p) => p.key).join('、')} 在同一网络`, [...new Set([...shortingPowers, ...shortedGrounds].map((p) => p.pc.instance.id))], {
+        res('error', 'power_ground_short', 'net', `Power and ground are directly shorted: ${shortingPowers.map((p) => p.key).join(', ')} and ${shortedGrounds.map((p) => p.key).join(', ')} are on the same net`, [...new Set([...shortingPowers, ...shortedGrounds].map((p) => p.pc.instance.id))], {
           endpoints: [...shortingPowers, ...shortedGrounds].map((p) => p.key),
           suggestion: links.length
-            ? `检查导线端点和同列五孔占用；该节点上还有处于闭合/导通状态的无源链接（${links.join('、')}），它们同样把两端并成同一节点。`
-            : '检查导线端点和同列五孔占用。'
+            ? `Check wire endpoints and five-hole column usage. This node also has closed/conducting passive links (${links.join(', ')}) that merge both sides into the same node as well.`
+            : 'Check wire endpoints and five-hole column usage.'
         })
       );
     } else if (grounds.length && powers.length) {
@@ -448,11 +448,11 @@ export function checkModel(model: DesignModel): CheckOutput {
       clashing.set(v, [...(clashing.get(v) ?? []), p.key]);
     }
     if (clashing.size > 1) {
-      const desc = [...clashing.entries()].map(([v, keys]) => `${voltageName(v)}（${keys.join(', ')}）`).join(' 与 ');
+      const desc = [...clashing.entries()].map(([v, keys]) => `${voltageName(v)} (${keys.join(', ')})`).join(' and ');
       results.push(
-        res('error', 'voltage_conflict', 'net', `不同电压的电源端在同一网络：${desc}`, [...new Set(powers.map((p) => p.pc.instance.id))], {
+        res('error', 'voltage_conflict', 'net', `Power pins with different voltages are on the same net: ${desc}`, [...new Set(powers.map((p) => p.pc.instance.id))], {
           endpoints: powers.map((p) => p.key),
-          suggestion: '不同电压源不能直接并联；检查供电导线。'
+          suggestion: 'Different voltage sources cannot be paralleled; check the power wires.'
         })
       );
     }
@@ -465,14 +465,14 @@ export function checkModel(model: DesignModel): CheckOutput {
         const range = supplyRange(s.pc);
         if (!range) {
           results.push(
-            res('needs_review', 'supply_range_unknown', 'evidence', `${s.key} 接到 ${voltageName(v)} 供电，但该模块允许的供电范围未知`, [s.pc.instance.id], {
+            res('needs_review', 'supply_range_unknown', 'evidence', `${s.key} is powered from ${voltageName(v)}, but the allowed supply range of this module is unknown`, [s.pc.instance.id], {
               endpoints: [s.key],
-              suggestion: '查阅转接板资料后在 config.supply_voltage_v 填写范围。'
+              suggestion: 'Check the breakout board documentation and enter the range in config.supply_voltage_v.'
             })
           );
         } else if (v < range.min || v > range.max) {
           results.push(
-            res('error', 'supply_out_of_range', 'net', `${s.key} 允许 ${range.min}–${range.max} V，却接到 ${voltageName(v)}`, [s.pc.instance.id], {
+            res('error', 'supply_out_of_range', 'net', `${s.key} allows ${range.min}–${range.max} V but is connected to ${voltageName(v)}`, [s.pc.instance.id], {
               endpoints: [s.key, ...sources.map((x) => x.key)]
             })
           );
@@ -483,9 +483,9 @@ export function checkModel(model: DesignModel): CheckOutput {
     const outs = pins.filter((p) => p.pin.meta.direction === 'out' && p.pin.meta.drive === 'push_pull');
     if (outs.length >= 2) {
       results.push(
-        res('error', 'output_conflict', 'interface', `多个推挽输出接在同一网络：${outs.map((p) => p.key).join('、')}`, [...new Set(outs.map((p) => p.pc.instance.id))], {
+        res('error', 'output_conflict', 'interface', `Multiple push-pull outputs are on the same net: ${outs.map((p) => p.key).join(', ')}`, [...new Set(outs.map((p) => p.pc.instance.id))], {
           endpoints: outs.map((p) => p.key),
-          suggestion: '推挽输出不能并联；开漏输出可以共线。'
+          suggestion: 'Push-pull outputs cannot be paralleled; open-drain outputs can share a line.'
         })
       );
     }
@@ -505,17 +505,17 @@ export function checkModel(model: DesignModel): CheckOutput {
       }
       if (levels.size > 1) {
         results.push(
-          res('warning', 'level_mismatch', 'interface', `信号电平不一致：${[...levels.entries()].map(([v, k]) => `${voltageName(v)}（${k.join(', ')}）`).join(' 与 ')}`, [...new Set(signals.map((p) => p.pc.instance.id))], {
+          res('warning', 'level_mismatch', 'interface', `Signal logic levels differ: ${[...levels.entries()].map(([v, k]) => `${voltageName(v)} (${k.join(', ')})`).join(' and ')}`, [...new Set(signals.map((p) => p.pc.instance.id))], {
             endpoints: signals.map((p) => p.key),
-            suggestion: '确认两侧电平兼容，必要时加电平转换。'
+            suggestion: 'Confirm both sides are level-compatible; add a level shifter if needed.'
           })
         );
       }
       if (unknown.length && levels.size) {
         results.push(
-          res('needs_review', 'io_level_unknown', 'evidence', `${unknown.join('、')} 的信号电平未知（取决于模块供电），无法判断与 ${[...levels.values()].flat().join('、')} 是否兼容`, [...new Set(signals.map((p) => p.pc.instance.id))], {
+          res('needs_review', 'io_level_unknown', 'evidence', `Signal level of ${unknown.join(', ')} is unknown (it depends on the module supply), so compatibility with ${[...levels.values()].flat().join(', ')} cannot be determined`, [...new Set(signals.map((p) => p.pc.instance.id))], {
             endpoints: signals.map((p) => p.key),
-            suggestion: '在模块 config 中填写实际供电电压（supply_v）。'
+            suggestion: 'Enter the actual supply voltage (supply_v) in the module config.'
           })
         );
       }
@@ -543,29 +543,29 @@ export function checkModel(model: DesignModel): CheckOutput {
             unknownPeak.push(c.instance.id);
           } else unknownPeak.push(c.instance.id);
         }
-        const srcDesc = sources.map((s) => s.key).join('、');
+        const srcDesc = sources.map((s) => s.key).join(', ');
         const objs = [...new Set([...sources.map((s) => s.pc.instance.id), ...consumers.map((c) => c.instance.id)])];
-        const budget = `典型合计 ≥ ${typical.toFixed(1)} mA${unknownTypical.length ? `（${unknownTypical.join('、')} 典型电流未知）` : ''}，峰值${unknownPeak.length ? `未知（${unknownPeak.join('、')}）` : ` ≥ ${peak.toFixed(1)} mA`}`;
+        const budget = `typical total ≥ ${typical.toFixed(1)} mA${unknownTypical.length ? ` (typical current unknown for ${unknownTypical.join(', ')})` : ''}, peak${unknownPeak.length ? ` unknown (${unknownPeak.join(', ')})` : ` ≥ ${peak.toFixed(1)} mA`}`;
         if (capacity === null) {
           results.push(
-            res('needs_review', 'power_capacity_unknown', 'evidence', `供电 ${srcDesc} 的输出能力未知；负载 ${budget}`, objs, {
+            res('needs_review', 'power_capacity_unknown', 'evidence', `Output capacity of supply ${srcDesc} is unknown; load: ${budget}`, objs, {
               endpoints: sources.map((s) => s.key),
-              suggestion: '在电源/主控 config 中填写实测或资料给出的输出能力（如 capacity_ma、supply_3v3_max_ma）。'
+              suggestion: 'Enter the measured or datasheet output capacity in the power supply or controller config (e.g. capacity_ma, supply_3v3_max_ma).'
             })
           );
         } else if (typical > capacity) {
-          results.push(res('error', 'power_budget_exceeded', 'net', `供电 ${srcDesc} 能力 ${capacity} mA 低于负载典型电流合计 ${typical.toFixed(1)} mA`, objs, { endpoints: sources.map((s) => s.key) }));
+          results.push(res('error', 'power_budget_exceeded', 'net', `Supply ${srcDesc} capacity of ${capacity} mA is below the total typical load of ${typical.toFixed(1)} mA`, objs, { endpoints: sources.map((s) => s.key) }));
         } else if (unknownPeak.length || unknownTypical.length) {
           results.push(
-            res('needs_review', 'power_peak_unknown', 'evidence', `供电 ${srcDesc} 能力 ${capacity} mA；${budget}。峰值/未知项未核实，不能据此判定供电足够`, objs, {
+            res('needs_review', 'power_peak_unknown', 'evidence', `Supply ${srcDesc} capacity is ${capacity} mA; ${budget}. Peak and unknown values are unverified, so the supply cannot be judged sufficient`, objs, {
               endpoints: sources.map((s) => s.key),
-              suggestion: '查数据手册中的启动/峰值电流，并留出余量。'
+              suggestion: 'Look up startup and peak current in the datasheets and leave some margin.'
             })
           );
         } else if (peak > capacity) {
-          results.push(res('warning', 'power_peak_exceeded', 'net', `供电 ${srcDesc} 能力 ${capacity} mA 低于负载峰值合计 ${peak.toFixed(1)} mA`, objs, { endpoints: sources.map((s) => s.key) }));
+          results.push(res('warning', 'power_peak_exceeded', 'net', `Supply ${srcDesc} capacity of ${capacity} mA is below the total peak load of ${peak.toFixed(1)} mA`, objs, { endpoints: sources.map((s) => s.key) }));
         } else {
-          results.push(res('info', 'power_budget_within_datasheet', 'net', `供电 ${srcDesc} 能力 ${capacity} mA，负载 ${budget}。这是资料数值比较，不是实测结果`, objs, { endpoints: sources.map((s) => s.key) }));
+          results.push(res('info', 'power_budget_within_datasheet', 'net', `Supply ${srcDesc} capacity is ${capacity} mA; load: ${budget}. This compares datasheet values, not measurements`, objs, { endpoints: sources.map((s) => s.key) }));
         }
       }
     }
@@ -595,7 +595,7 @@ export function checkModel(model: DesignModel): CheckOutput {
       });
       if (!fed) {
         results.push(
-          res('warning', 'power_in_unconnected', 'net', `元件 ${pc.instance.id} 已接信号线，但供电引脚（${powerIns.map((p) => p.name).join('、')}）没有接到任何电源输出`, [pc.instance.id], {
+          res('warning', 'power_in_unconnected', 'net', `Component ${pc.instance.id} has signal wires, but its power pins (${powerIns.map((p) => p.name).join(', ')}) are not connected to any power output`, [pc.instance.id], {
             endpoints: powerIns.map((p) => pinKey(pc.instance.id, p.name))
           })
         );
@@ -607,8 +607,8 @@ export function checkModel(model: DesignModel): CheckOutput {
     for (const s of groundNets.values()) for (const r of s) allRoots.add(r);
     if (allRoots.size > 1) {
       results.push(
-        res('warning', 'no_common_ground', 'net', `已连接的元件没有共享同一个地：${[...groundNets.keys()].join('、')} 的 GND 分属 ${allRoots.size} 个网络`, [...groundNets.keys()], {
-          suggestion: '用导线把所有 GND 接到同一电源轨或同一网络。'
+        res('warning', 'no_common_ground', 'net', `Connected components do not share a common ground: GND of ${[...groundNets.keys()].join(', ')} is split across ${allRoots.size} nets`, [...groundNets.keys()], {
+          suggestion: 'Wire all GND pins to the same power rail or net.'
         })
       );
     }
@@ -620,11 +620,11 @@ export function checkModel(model: DesignModel): CheckOutput {
     const ka = resolveAddressKey(model, c.a);
     const kb = resolveAddressKey(model, c.b);
     if (!ka || !kb) {
-      results.push(res('error', 'unknown_reference', 'schema', `约束 ${c.id} 引用了不存在的端点 ${!ka ? c.a : c.b}`, [c.id], { blocking: true }));
+      results.push(res('error', 'unknown_reference', 'schema', `Constraint ${c.id} references a missing endpoint ${!ka ? c.a : c.b}`, [c.id], { blocking: true }));
       continue;
     }
     if (conn.full.connected(ka, kb)) {
-      results.push(res('error', 'isolation_violated', 'net', `约束 ${c.id} 要求 ${c.a} 与 ${c.b} 隔离，但它们已导通`, [c.id], { endpoints: [c.a, c.b] }));
+      results.push(res('error', 'isolation_violated', 'net', `Constraint ${c.id} requires ${c.a} and ${c.b} to be isolated, but they are connected`, [c.id], { endpoints: [c.a, c.b] }));
     }
   }
 
@@ -633,24 +633,24 @@ export function checkModel(model: DesignModel): CheckOutput {
   const componentExists = (id: string) => design.components.some((c) => c.id === id);
   for (const program of design.programs ?? []) {
     if (!componentExists(program.target_component_id)) {
-      results.push(res('error', 'program_target_missing', 'schema', `程序 ${program.id}（${program.name}）的目标元件 ${program.target_component_id} 不存在`, [program.id], { blocking: true, suggestion: '把程序指向现有的主控实例，或删除该程序。' }));
+      results.push(res('error', 'program_target_missing', 'schema', `Program ${program.id} (${program.name}) targets a missing component ${program.target_component_id}`, [program.id], { blocking: true, suggestion: 'Point the program at an existing controller instance, or remove the program.' }));
       continue;
     }
     const target = model.components.get(program.target_component_id);
     if (!target) continue; // unknown model already reported
     if (!target.def.simulation?.driver) {
-      results.push(res('warning', 'program_target_unsupported', 'interface', `程序 ${program.id} 的目标 ${target.instance.id}（${target.def.name}）没有仿真驱动，代码会随项目保存，但不能运行`, [program.id, target.instance.id], { suggestion: '选择带 simulation.driver 的主控定义，或为该定义补充 simulation 字段。' }));
+      results.push(res('warning', 'program_target_unsupported', 'interface', `Program ${program.id} target ${target.instance.id} (${target.def.name}) has no simulation driver; the code is saved with the project but cannot run`, [program.id, target.instance.id], { suggestion: 'Choose a controller definition with simulation.driver, or add a simulation field to this definition.' }));
     }
     if (target.def.category !== 'mcu') {
-      results.push(res('warning', 'program_target_not_controller', 'interface', `程序 ${program.id} 的目标 ${target.instance.id}（${target.def.name}）不是主控`, [program.id, target.instance.id], { suggestion: '程序应指向 MCU 开发板实例。' }));
+      results.push(res('warning', 'program_target_not_controller', 'interface', `Program ${program.id} target ${target.instance.id} (${target.def.name}) is not a controller`, [program.id, target.instance.id], { suggestion: 'Programs should target an MCU board instance.' }));
     }
   }
   const sim = design.simulation;
   if (sim?.active_program_id !== undefined && !(design.programs ?? []).some((p) => p.id === sim.active_program_id)) {
-    results.push(res('error', 'simulation_program_missing', 'schema', `仿真配置的启动程序 ${sim.active_program_id} 不存在`, ['simulation'], { blocking: true, suggestion: '选择现有程序，或清除 simulation.active_program_id。' }));
+    results.push(res('error', 'simulation_program_missing', 'schema', `Simulation startup program ${sim.active_program_id} does not exist`, ['simulation'], { blocking: true, suggestion: 'Choose an existing program, or clear simulation.active_program_id.' }));
   }
   for (const id of sim?.usb_powered_components ?? []) {
-    if (!componentExists(id)) results.push(res('error', 'unknown_reference', 'schema', `仿真配置 usb_powered_components 引用了不存在的元件 ${id}`, ['simulation'], { blocking: true }));
+    if (!componentExists(id)) results.push(res('error', 'unknown_reference', 'schema', `Simulation setting usb_powered_components references a missing component ${id}`, ['simulation'], { blocking: true }));
   }
 
   // ------------------------------------------------------------ I2C buses
@@ -661,23 +661,23 @@ export function checkModel(model: DesignModel): CheckOutput {
     const declared = i2cBuses(ctl);
     const rawExtra = ctl.resolved.config.i2c_buses;
     if (Array.isArray(rawExtra) && rawExtra.length !== declared.length - 1) {
-      results.push(res('warning', 'i2c_bus_config_invalid', 'interface', `${ctl.instance.id} 的 config.i2c_buses 中有条目引用了不存在的引脚，已忽略`, [ctl.instance.id], { suggestion: '每条总线需要 {sda, scl} 两个存在的针名。' }));
+      results.push(res('warning', 'i2c_bus_config_invalid', 'interface', `${ctl.instance.id}: an entry in config.i2c_buses references a missing pin and was ignored`, [ctl.instance.id], { suggestion: 'Each bus needs {sda, scl} with two existing pin names.' }));
     }
     const maxBuses = ctl.def.electrical.i2c?.controllers;
     if (typeof maxBuses === 'number' && declared.length > maxBuses) {
-      results.push(res('warning', 'i2c_bus_count_exceeded', 'interface', `${ctl.instance.id} 声明了 ${declared.length} 条 I²C 总线，但目录记录它只有 ${maxBuses} 个 I²C 控制器`, [ctl.instance.id], { suggestion: '删除多余的 config.i2c_buses 条目，或改用软件 I²C 并自行核实。' }));
+      results.push(res('warning', 'i2c_bus_count_exceeded', 'interface', `${ctl.instance.id} declares ${declared.length} I²C buses, but the catalog lists only ${maxBuses} I²C controller(s)`, [ctl.instance.id], { suggestion: 'Remove the extra config.i2c_buses entries, or use software I²C and verify it yourself.' }));
     }
     const seenPins = new Set<string>();
     for (const bus of declared) {
       const label = busLabel(ctl, bus);
       for (const pin of [bus.sda, bus.scl]) {
-        if (seenPins.has(pin)) results.push(res('error', 'i2c_bus_pin_reused', 'interface', `${ctl.instance.id} 的引脚 ${pin} 被多条 I²C 总线使用`, [ctl.instance.id], { endpoints: [pinKey(ctl.instance.id, pin)] }));
+        if (seenPins.has(pin)) results.push(res('error', 'i2c_bus_pin_reused', 'interface', `Pin ${pin} of ${ctl.instance.id} is used by multiple I²C buses`, [ctl.instance.id], { endpoints: [pinKey(ctl.instance.id, pin)] }));
         seenPins.add(pin);
       }
       const sdaRoot = conn.direct.find(pinKey(ctl.instance.id, bus.sda));
       const sclRoot = conn.direct.find(pinKey(ctl.instance.id, bus.scl));
       if (sdaRoot === sclRoot) {
-        results.push(res('error', 'i2c_sda_scl_shorted', 'interface', `${label} 的 SDA 与 SCL 在同一网络`, [ctl.instance.id], { endpoints: [pinKey(ctl.instance.id, bus.sda), pinKey(ctl.instance.id, bus.scl)] }));
+        results.push(res('error', 'i2c_sda_scl_shorted', 'interface', `SDA and SCL of ${label} are on the same net`, [ctl.instance.id], { endpoints: [pinKey(ctl.instance.id, bus.sda), pinKey(ctl.instance.id, bus.scl)] }));
       }
       buses.push({ controller: ctl, bus, label, sdaRoot, sclRoot, devices: [] });
     }
@@ -700,7 +700,7 @@ export function checkModel(model: DesignModel): CheckOutput {
         matched = true;
       } else if (sdaOk || sclOk || bus.sdaRoot === sclRoot || bus.sclRoot === sdaRoot) {
         results.push(
-          res('warning', 'i2c_bus_mismatch', 'interface', `${dev.instance.id} 的 SDA/SCL 只有一根接到 ${bus.label} 的总线，或 SDA/SCL 接反`, [dev.instance.id, bus.controller.instance.id], {
+          res('warning', 'i2c_bus_mismatch', 'interface', `${dev.instance.id}: only one of SDA/SCL is connected to the ${bus.label} bus, or SDA/SCL are swapped`, [dev.instance.id, bus.controller.instance.id], {
             endpoints: [pinKey(dev.instance.id, p.sda), pinKey(dev.instance.id, p.scl)]
           })
         );
@@ -708,7 +708,7 @@ export function checkModel(model: DesignModel): CheckOutput {
       }
     }
     if (!matched) {
-      results.push(res('info', 'i2c_device_without_controller', 'interface', `${dev.instance.id} 的 I²C 引脚已接线，但没有接到任何主控的 I²C 总线`, [dev.instance.id]));
+      results.push(res('info', 'i2c_device_without_controller', 'interface', `${dev.instance.id}: I²C pins are wired but not connected to the I²C bus of any controller`, [dev.instance.id]));
     }
   }
   for (const bus of buses) {
@@ -717,8 +717,8 @@ export function checkModel(model: DesignModel): CheckOutput {
       const addr = i2cAddress(dev);
       if (addr === null) {
         results.push(
-          res('needs_review', 'i2c_address_unknown', 'evidence', `${dev.instance.id} 在 ${bus.label} 的 I²C 总线上，但地址未知，无法检查冲突`, [dev.instance.id], {
-            suggestion: '在 config.i2c_address 填写实际地址。'
+          res('needs_review', 'i2c_address_unknown', 'evidence', `${dev.instance.id} is on the ${bus.label} I²C bus, but its address is unknown, so conflicts cannot be checked`, [dev.instance.id], {
+            suggestion: 'Enter the actual address in config.i2c_address.'
           })
         );
         continue;
@@ -728,8 +728,8 @@ export function checkModel(model: DesignModel): CheckOutput {
     for (const [addr, devs] of byAddr) {
       if (devs.length > 1) {
         results.push(
-          res('error', 'i2c_address_conflict', 'interface', `同一 I²C 总线（${bus.label}）上有多个器件使用地址 ${hex(addr)}：${devs.map((d) => d.instance.id).join('、')}`, devs.map((d) => d.instance.id), {
-            suggestion: '修改可配置地址（config.i2c_address）、换用第二条总线或加 I²C 多路复用器。'
+          res('error', 'i2c_address_conflict', 'interface', `Multiple devices on the same I²C bus (${bus.label}) use address ${hex(addr)}: ${devs.map((d) => d.instance.id).join(', ')}`, devs.map((d) => d.instance.id), {
+            suggestion: 'Change a configurable address (config.i2c_address), use a second bus, or add an I²C multiplexer.'
           })
         );
       }
@@ -784,10 +784,10 @@ export function checkModel(model: DesignModel): CheckOutput {
       }
       const objects = [...new Set(attached.map((p) => p.pc.instance.id))];
       const endpoints = attached.map((p) => p.key);
-      if (!resistances.length || unknown) results.push(res(unknown ? 'needs_review' : 'warning', unknown ? 'i2c_pullup_unknown' : 'i2c_pullup_missing', 'interface', `${endpoint}：${unknown ? `上拉信息或供电连接不完整${resistances.length ? '，已发现上拉但无法排除额外并联' : '，无法确认有效上拉'}` : '未发现连接到电源的 I²C 上拉'}`, objects, { endpoints, suggestion: '核对模块内置上拉；外置上拉应分别从 SDA/SCL 经电阻接到兼容的电源。' }));
+      if (!resistances.length || unknown) results.push(res(unknown ? 'needs_review' : 'warning', unknown ? 'i2c_pullup_unknown' : 'i2c_pullup_missing', 'interface', `${endpoint}: ${unknown ? `pull-up information or supply wiring is incomplete${resistances.length ? '; pull-ups were found, but extra parallel ones cannot be ruled out' : '; an effective pull-up cannot be confirmed'}` : 'no I²C pull-up to a supply was found'}`, objects, { endpoints, suggestion: 'Check the built-in pull-ups on the modules; external pull-ups should connect SDA and SCL, each through a resistor, to a compatible supply.' }));
       if (resistances.length > 1) {
         const equivalent = supplyRoots.size === 1 && resistances.every((r) => r !== undefined) ? 1 / resistances.reduce<number>((g, r) => g + 1 / r!, 0) : null;
-        results.push(res('warning', 'i2c_pullup_parallel', 'interface', `${endpoint}：发现 ${resistances.length} 组上拉并联${equivalent === null ? (supplyRoots.size > 1 ? '，连接不同电源节点，不能按同源并联估算' : '，阻值不完整') : `，等效约 ${Math.round(equivalent)} Ω`}；请核对灌电流与上升时间`, objects, { endpoints }));
+        results.push(res('warning', 'i2c_pullup_parallel', 'interface', `${endpoint}: found ${resistances.length} pull-ups in parallel${equivalent === null ? (supplyRoots.size > 1 ? ' on different supply nodes, so they cannot be combined into one parallel value' : ', resistance values incomplete') : `, equivalent to about ${Math.round(equivalent)} Ω`}; check sink current and rise time`, objects, { endpoints }));
       }
     }
   }
@@ -799,10 +799,10 @@ export function checkModel(model: DesignModel): CheckOutput {
     const used = allPins.some((p) => p.pc !== pc && conn.full.connected(endpoint, p.key)) ||
       [...model.wires.values()].some((w) => w.conducts && w.from && conn.direct.connected(endpoint, w.from.address));
     if (!used) continue;
-    if (pin.meta.reserved) results.push(res('warning', 'reserved_pin_used', 'interface', `${endpoint} 已被板载 ${pin.meta.reserved} 占用，不能作为外接 GPIO。${pin.meta.notes ?? ''}`, [pc.instance.id], { endpoints: [endpoint] }));
+    if (pin.meta.reserved) results.push(res('warning', 'reserved_pin_used', 'interface', `${endpoint} is used by the on-board ${pin.meta.reserved} and cannot serve as an external GPIO. ${pin.meta.notes ?? ''}`, [pc.instance.id], { endpoints: [endpoint] }));
     for (const kind of pin.meta.multiplex ?? []) {
-      const explanation = kind === 'strapping' ? '外接电路可能改变上电/复位采样电平，影响启动、存储器电压或调试选择' : kind === 'usb' ? '与原生 USB D−/D+ 复用；同时使用 USB 时可能冲突' : '与外部 JTAG 调试接口复用；启用该调试接口时可能冲突';
-      results.push(res('warning', `gpio_${kind}_used`, 'interface', `${endpoint}：${explanation}。${pin.meta.notes ?? ''}`, [pc.instance.id], { endpoints: [endpoint], suggestion: '优先换普通 GPIO；如必须使用，请核对板型、启动电平与固件外设配置。静态检查不推断 eFuse 或运行时复用状态。' }));
+      const explanation = kind === 'strapping' ? 'External circuitry may change the level sampled at power-on/reset, affecting boot, memory voltage or debug selection' : kind === 'usb' ? 'Shared with native USB D−/D+; may conflict when USB is used at the same time' : 'Shared with the external JTAG debug interface; may conflict when that interface is enabled';
+      results.push(res('warning', `gpio_${kind}_used`, 'interface', `${endpoint}: ${explanation}. ${pin.meta.notes ?? ''}`, [pc.instance.id], { endpoints: [endpoint], suggestion: 'Prefer a regular GPIO. If you must use this one, check the board variant, boot levels and firmware peripheral configuration. Static checks do not infer eFuse or runtime multiplexing state.' }));
     }
   }
 
@@ -810,14 +810,14 @@ export function checkModel(model: DesignModel): CheckOutput {
   for (const pb of model.boards.values()) {
     if (pb.def.geometry_status !== 'verified' || pb.def.electrical_status !== 'verified') {
       results.push(
-        res('needs_review', 'model_unverified', 'evidence', `面包板 ${pb.instance.id}（${pb.def.name}）几何=${pb.def.geometry_status}，电气=${pb.def.electrical_status}：${pb.def.status_notes ?? '未经实测'}`, [pb.instance.id])
+        res('needs_review', 'model_unverified', 'evidence', `Board ${pb.instance.id} (${pb.def.name}) geometry=${pb.def.geometry_status}, electrical=${pb.def.electrical_status}: ${pb.def.status_notes ?? 'not measured'}`, [pb.instance.id])
       );
     }
   }
   for (const pc of comps) {
     if (pc.def.geometry_status !== 'verified' || pc.def.electrical_status !== 'verified') {
       results.push(
-        res('needs_review', 'model_unverified', 'evidence', `元件 ${pc.instance.id}（${pc.def.name}）几何=${pc.def.geometry_status}，电气=${pc.def.electrical_status}：${pc.def.status_notes ?? '未经实测'}`, [pc.instance.id])
+        res('needs_review', 'model_unverified', 'evidence', `Component ${pc.instance.id} (${pc.def.name}) geometry=${pc.def.geometry_status}, electrical=${pc.def.electrical_status}: ${pc.def.status_notes ?? 'not measured'}`, [pc.instance.id])
       );
     }
   }

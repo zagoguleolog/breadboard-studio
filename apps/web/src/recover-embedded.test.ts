@@ -22,7 +22,7 @@ describe('recoverByExplicitDowngrade', () => {
     expect(rec).not.toBeNull();
     expect(rec!.demoted.map((x) => `${x.id}:${x.facet}`).sort()).toEqual(['oled_0_96_i2c@1:electrical', 'oled_0_96_i2c@1:geometry']);
     expect(rec!.design.embedded_catalog?.components?.[0]?.geometry_status).toBe('approximate');
-    expect(rec!.design.embedded_catalog?.components?.[0]?.status_notes).toContain('显式降级');
+    expect(rec!.design.embedded_catalog?.components?.[0]?.status_notes).toContain('explicitly downgraded');
     // 降级后的文件本身通过校验，且没有虚构任何 evidence
     expect(rec!.design.embedded_catalog?.components?.[0]?.evidence ?? []).toHaveLength(0);
   });

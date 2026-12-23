@@ -105,15 +105,15 @@ function simulationIssues(def: ComponentDefinition): SchemaIssue[] {
   const bindings = [...(sim.controls ?? []).map((c, i) => ({ path: `/simulation/controls/${i}`, b: c })), ...(sim.visuals ?? []).map((v, i) => ({ path: `/simulation/visuals/${i}`, b: v }))];
   for (const { path, b } of bindings) {
     if (!labels.has(b.feature_label)) {
-      issues.push({ path: `${path}/feature_label`, message: `"${b.feature_label}" 不是该定义 features[].label 中的标签（可用：${[...labels].join('、') || '无'}）`, keyword: 'simulation' });
+      issues.push({ path: `${path}/feature_label`, message: `"${b.feature_label}" is not a label in features[].label of this definition (available: ${[...labels].join(', ') || 'none'})`, keyword: 'simulation' });
     }
   }
   const ids = bindings.map(({ b }) => b.id);
   for (const [i, id] of ids.entries()) {
-    if (ids.indexOf(id) !== i) issues.push({ path: `${bindings[i]!.path}/id`, message: `重复的绑定 id "${id}"`, keyword: 'simulation' });
+    if (ids.indexOf(id) !== i) issues.push({ path: `${bindings[i]!.path}/id`, message: `duplicate binding id "${id}"`, keyword: 'simulation' });
   }
   for (const pin of Object.keys(sim.pins ?? {})) {
-    if (!pinNames.has(pin)) issues.push({ path: `/simulation/pins/${pin}`, message: `"${pin}" 不是该定义的引脚名`, keyword: 'simulation' });
+    if (!pinNames.has(pin)) issues.push({ path: `/simulation/pins/${pin}`, message: `"${pin}" is not a pin name of this definition`, keyword: 'simulation' });
   }
   return issues;
 }

@@ -71,7 +71,7 @@ describe('hardware connection', () => {
     setSerialLinkFactory(fakeLink({ failOpen: 'No port selected by the user.' }).factory);
     await useHardwareStore.getState().connect();
     expect(useHardwareStore.getState().status).toBe('disconnected');
-    expect(useHardwareStore.getState().error).toBe('没有选择串口。');
+    expect(useHardwareStore.getState().error).toBe('No serial port selected.');
   });
 
   it('reports a real open failure with its reason', async () => {
@@ -88,12 +88,12 @@ describe('hardware connection', () => {
 
     fake.drop('The device has been lost.');
     expect(useHardwareStore.getState().status).toBe('disconnected');
-    expect(useHardwareStore.getState().error).toContain('连接已断开');
+    expect(useHardwareStore.getState().error).toContain('Connection lost');
     expect(useHardwareStore.getState().lines.map((l) => l.text), 'what it printed is kept').toEqual(['running']);
   });
 
   it('refuses to connect when the browser cannot, and says why', async () => {
-    useHardwareStore.setState({ support: { supported: false, reason: 'no-api', message: '这个浏览器没有 Web Serial' } });
+    useHardwareStore.setState({ support: { supported: false, reason: 'no-api', message: 'This browser has no Web Serial' } });
     const fake = fakeLink();
     setSerialLinkFactory(fake.factory);
 
@@ -119,7 +119,7 @@ describe('hardware connection', () => {
     setSerialLinkFactory(failing.factory);
     await useHardwareStore.getState().connect();
     await useHardwareStore.getState().pulseReset();
-    expect(useHardwareStore.getState().error).toContain('复位失败');
+    expect(useHardwareStore.getState().error).toContain('Reset failed');
   });
 
   it('clears the console without touching the connection', async () => {

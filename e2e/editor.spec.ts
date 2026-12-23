@@ -18,23 +18,21 @@ test.describe('editor core flows', () => {
   test('shows the curated library with breadboard and perfboard groups', async ({ page }) => {
     await fresh(page);
     await expect(page.locator('.library-list .lib-item')).toHaveCount(FEATURED_COUNT);
-    await expect(page.locator('.lib-cat')).toContainText(['面包板 · 一体式', '面包板 · 可拆拼装式', '洞洞板', '主控', '显示', '输入', '传感器', '电源', '基础元件']);
+    // Kit curation: only our ESP32 kit parts + 400/830 boards are featured.
     await expect(page.getByTestId('lib-breadboard_400')).toBeVisible();
-    await expect(page.getByTestId('lib-breadboard_400_terminal')).toBeVisible();
-    await expect(page.getByTestId('lib-breadboard_power_strip_25')).toBeVisible();
     await expect(page.getByTestId('lib-breadboard_830')).toBeVisible();
-    await expect(page.getByTestId('lib-perfboard_5x7')).toBeVisible();
-    await expect(page.getByTestId('lib-perfboard_7x9')).toBeVisible();
-    await expect(page.getByTestId('lib-esp32s3_n16r8_dual_usb')).toBeVisible();
-    await expect(page.getByTestId('lib-oled_0_96_ssd1315_i2c')).toBeVisible();
-    await expect(page.getByTestId('lib-ttp224_module')).toBeVisible();
+    await expect(page.getByTestId('lib-esp32_v2362')).toBeVisible();
+    await expect(page.getByTestId('lib-oled_096_iic_v30')).toBeVisible();
+    await expect(page.getByTestId('lib-led_5mm_kit')).toBeVisible();
+    await expect(page.getByTestId('lib-tactile_button_kit')).toBeVisible();
+    await expect(page.getByTestId('lib-breadboard_400_terminal')).toHaveCount(0);
+    await expect(page.getByTestId('lib-esp32s3_n16r8_dual_usb')).toHaveCount(0);
     await expect(page.getByTestId('lib-xiao_esp32s3_sense')).toHaveCount(0);
 
-    await page.getByTestId('lib-esp32s3_n16r8_dual_usb').hover();
+    await page.getByTestId('lib-esp32_v2362').hover();
     const card = page.getByTestId('model-detail-card');
     await expect(card).toBeVisible();
-    await expect(card).toContainText('ESP32-S3 N16R8');
-    await expect(card).toContainText('44');
+    await expect(card).toContainText('ESP32 V2362');
     await expect(card.locator('.model-preview svg')).toBeVisible();
     await card.hover();
     await page.waitForTimeout(250);
@@ -42,7 +40,7 @@ test.describe('editor core flows', () => {
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
 
-    await page.getByTestId('lib-oled_0_96_ssd1315_i2c').hover();
+    await page.getByTestId('lib-oled_096_iic_v30').hover();
     await expect(page.getByTestId('model-detail-card')).toBeVisible();
     await page.getByTestId('tool-select').hover();
     await expect(page.getByTestId('model-detail-card')).toHaveCount(0);
@@ -189,7 +187,7 @@ test.describe('editor core flows', () => {
     expect(svgText).toContain('<svg');
     expect(svgText).toContain('data-wire="w1"');
     expect(svgText).toContain('id="board:bb_2"');
-    expect(svgText).toContain('图例');
+    expect(svgText).toContain('Legend');
     const [jsonDl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('menu-project').click().then(() => page.getByTestId('menu-export-json').click())]);
     const jsonText = readFileSync(await jsonDl.path(), 'utf8');
     const exported = JSON.parse(jsonText);
@@ -372,8 +370,8 @@ test.describe('editor core flows', () => {
     const auto = await page.evaluate(() => (window as unknown as { __bbs: { getDesign: () => { wires: { name?: string; route: string; from: { hole?: string }; to?: { hole?: string } }[]; net_intents: { name: string }[] } } }).__bbs.getDesign());
     expect(auto.wires.filter((w) => w.route === 'flat').length).toBeGreaterThan(0);
     expect(auto.wires.filter((w) => w.route === 'elevated')).toHaveLength(0);
-    expect(auto.wires.filter((w) => w.name?.includes('馈线')).length).toBe(2);
-    expect(auto.wires.filter((w) => w.name?.includes('桥线')).length).toBe(2);
+    expect(auto.wires.filter((w) => w.name?.includes(' feeder → ')).length).toBe(2);
+    expect(auto.wires.filter((w) => w.name?.includes(' bridge → ')).length).toBe(2);
     expect(auto.net_intents.map((n) => n.name).sort()).toEqual(['3V3', 'GND', 'SCL', 'SDA', 'TOUCH_IO']);
     let a = await analysis(page);
     expect(a.summary.error).toBe(0);

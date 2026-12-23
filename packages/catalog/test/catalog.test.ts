@@ -123,21 +123,15 @@ describe('built-in catalog', () => {
     // The library's default view is exactly this set (issue #32). Pinning it here
     // keeps a new definition from silently changing the curated view, and keeps a
     // curated one from silently disappearing behind the fold.
+    // Local kit curation: default library shows our ESP32 kit parts + the two
+    // breadboards they sit on. Everything else stays reachable via search / fold.
     expect(all.filter((d) => d.featured).map((d) => d.id).sort()).toEqual([
       'breadboard_400',
-      'breadboard_400_terminal',
       'breadboard_830',
-      'breadboard_power_strip_25',
-      'encoder_ky040',
-      'esp32s3_n16r8_dual_usb',
-      'micro_sd_adapter',
-      'oled_0_96_ssd1315_i2c',
-      'perfboard_5x7',
-      'perfboard_7x9',
-      'tactile_6x6',
-      'tft_1_77_st7735_spi',
-      'ttp224_module',
-      'xiao_esp32s3'
+      'esp32_v2362',
+      'led_5mm_kit',
+      'oled_096_iic_v30',
+      'tactile_button_kit'
     ]);
     // Featuring everything would make the fold pointless: the curated view has to
     // stay a strict subset as the catalog grows (#30/#31 add more models).

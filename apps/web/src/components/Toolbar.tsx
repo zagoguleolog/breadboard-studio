@@ -5,8 +5,18 @@ import { exportJsonFile, exportPngFile, exportSvgFile } from '../exporters';
 import { SimulatorToolbar } from '../simulator/ui/SimulatorToolbar';
 import { WireColorPicker } from './WireColorPicker';
 import { wireColor as resolveWireColor } from '@breadboard-studio/render';
-import { CopyIcon, FitIcon, PasteIcon, RedoIcon, RotateIcon, UndoIcon } from './icons';
+import { CopyIcon, FitIcon, PasteIcon, RedoIcon, ReloadIcon, RotateIcon, UndoIcon } from './icons';
 import { useTheme, type ThemePreference } from '../theme';
+import {
+  canUseFileSystemPicker,
+  clearProjectSource,
+  getProjectSource,
+  linkDiskPathByName,
+  pickProjectFile,
+  readProjectSource,
+  setProjectSource,
+  subscribeProjectSource
+} from '../project-file';
 
 /** 每次点击的缩放倍率。够小才不"跳"，长按可以连续缩放。 */
 const ZOOM_STEP_IN = 1.15;
@@ -75,33 +85,33 @@ function ModeSwitch({ mode }: { mode: AppMode }) {
   const live = useSimulatorStore((s) => s.status) !== 'idle';
   const set = (m: AppMode) => useStore.getState().setMode(m);
   return (
-    <div className="mode-switch" role="group" aria-label="模式" data-testid="mode-switch">
+    <div className="mode-switch" role="group" aria-label="Mode" data-testid="mode-switch">
       <button
         className={mode === 'build' ? 'active' : ''}
         aria-pressed={mode === 'build'}
         onClick={() => set('build')}
-        title={live ? '搭建：结束当前仿真会话，解冻设计' : '搭建：放置元件、接线、修改设计'}
+        title={live ? 'Build: end the current simulation session and unfreeze the design' : 'Build: place parts, wire and edit the design'}
         data-testid="mode-build"
       >
-        搭建
+        Build
       </button>
       <button
         className={mode === 'sim' ? 'active' : ''}
         aria-pressed={mode === 'sim'}
         onClick={() => set('sim')}
-        title="仿真：运行程序、按控件、观察串口与引脚（设计冻结）"
+        title="Simulate: run the program, use controls, watch serial and pins (design frozen)"
         data-testid="mode-sim"
       >
-        仿真
+        Simulate
       </button>
       <button
         className={mode === 'hardware' ? 'active' : ''}
         aria-pressed={mode === 'hardware'}
         onClick={() => set('hardware')}
-        title="实机：用串口连接一块真板，看它的输出。不是仿真——真板的引脚接的是桌上的真元件"
+        title="Hardware: connect a real board over serial and watch its output. Not a simulation — the real board’s pins connect to real parts on your desk"
         data-testid="mode-hardware"
       >
-        实机
+        Hardware
       </button>
     </div>
   );
@@ -118,15 +128,15 @@ interface CanvasApi {
 
 /** 主题三档：浅色 / 深色 / 跟随系统（issue #23）。偏好持久保存在 localStorage。 */
 const THEME_OPTIONS: { value: ThemePreference; label: string; title: string }[] = [
-  { value: 'light', label: '浅色', title: '浅色主题' },
-  { value: 'dark', label: '深色', title: '深色主题' },
-  { value: 'system', label: '系统', title: '跟随系统主题，系统切换时自动跟随' }
+  { value: 'light', label: 'Light', title: 'Light theme' },
+  { value: 'dark', label: 'Dark', title: 'Dark theme' },
+  { value: 'system', label: 'System', title: 'Follow the system theme and switch along with it' }
 ];
 
 function ThemeSwitch() {
   const { preference, resolved, setPreference } = useTheme();
   return (
-    <div className="mode-switch theme-switch" role="group" aria-label="主题" data-testid="theme-switch" title={`当前主题：${resolved === 'dark' ? '深色' : '浅色'}`}>
+    <div className="mode-switch theme-switch" role="group" aria-label="Theme" data-testid="theme-switch" title={`Current theme: ${resolved === 'dark' ? 'Dark' : 'Light'}`}>
       {THEME_OPTIONS.map((o) => (
         <button
           key={o.value}
@@ -199,31 +209,31 @@ function ViewMenu({ open, onToggle, onClose }: { open: boolean; onToggle: () => 
         onClick={onToggle}
         aria-expanded={open}
         aria-controls="view-popover"
-        title="视图：画布上显示哪些辅助信息（不改设计数据）"
+        title="View: which helper information the canvas shows (does not change design data)"
         data-testid="view-menu"
       >
-        视图 ▾
+        View ▾
       </button>
       {open && (
-        <div className="menu view-popover" id="view-popover" role="group" aria-label="视图">
-          <div className="menu-label">显示</div>
-          <label className="view-row" title="在每个孔旁边标出孔号">
-            <input type="checkbox" checked={showHoleLabels} onChange={st.toggleHoleLabels} data-testid="toggle-hole-labels" />孔号
+        <div className="menu view-popover" id="view-popover" role="group" aria-label="View">
+          <div className="menu-label">Show</div>
+          <label className="view-row" title="Label the hole number next to each hole">
+            <input type="checkbox" checked={showHoleLabels} onChange={st.toggleHoleLabels} data-testid="toggle-hole-labels" />Hole labels
           </label>
-          <label className="view-row" title="在元件引脚旁标出引脚名">
-            <input type="checkbox" checked={showPinLabels} onChange={st.togglePinLabels} data-testid="toggle-pin-labels" />针脚名
+          <label className="view-row" title="Label pin names next to component pins">
+            <input type="checkbox" checked={showPinLabels} onChange={st.togglePinLabels} data-testid="toggle-pin-labels" />Pin names
           </label>
-          <label className="view-row" title="选中孔/元件时高亮同一导通组里的孔">
-            <input type="checkbox" checked={connectivityHighlight} onChange={st.toggleConnectivityHighlight} data-testid="toggle-connectivity" />导通高亮
+          <label className="view-row" title="Highlight holes in the same conduction group when a hole/component is selected">
+            <input type="checkbox" checked={connectivityHighlight} onChange={st.toggleConnectivityHighlight} data-testid="toggle-connectivity" />Connectivity highlight
           </label>
-          <label className="view-row" title="选中元件或孔时，把无关的导线压暗，只留下直连的那几根">
-            <input type="checkbox" checked={dimUnhighlighted} onChange={st.toggleDimUnhighlighted} data-testid="toggle-dim" />聚焦选中
+          <label className="view-row" title="Dim unrelated wires when a component or hole is selected, keeping only the directly connected ones">
+            <input type="checkbox" checked={dimUnhighlighted} onChange={st.toggleDimUnhighlighted} data-testid="toggle-dim" />Focus selection
           </label>
           <div className="menu-sep" />
-          <button className="view-row view-action" onClick={() => canvasApi()?.toggleSolderSide()} title="所有洞洞板一起翻面（只影响显示与命中，不写入设计数据；单块翻面在右侧属性面板）" data-testid="toggle-solder-side">
-            全部翻面（元件面 / 焊接面）
+          <button className="view-row view-action" onClick={() => canvasApi()?.toggleSolderSide()} title="Flip all perfboards together (affects display and hit-testing only, not design data; flip a single board in the right-hand Properties panel)" data-testid="toggle-solder-side">
+            Flip all (component side / solder side)
           </button>
-          <div className="menu-label">当前面显示在画布左下角</div>
+          <div className="menu-label">The current side is shown at the bottom-left of the canvas</div>
         </div>
       )}
     </div>
@@ -250,21 +260,21 @@ function WireOptionsMenu({ open, onToggle, onClose }: { open: boolean; onToggle:
         onClick={onToggle}
         aria-expanded={open}
         aria-controls="wire-options-popover"
-        title="接线选项：导线颜色与走线方式"
+        title="Wiring options: wire color and routing"
         data-testid="wire-options"
       >
         <span className="swatch" style={{ background: hex }} data-testid="wire-options-swatch" />
-        接线选项 ▾
+        Wiring options ▾
       </button>
       {open && (
-        <div className="menu wire-options-popover" id="wire-options-popover" role="group" aria-label="接线选项">
-          <div className="menu-label">导线颜色</div>
+        <div className="menu wire-options-popover" id="wire-options-popover" role="group" aria-label="Wiring options">
+          <div className="menu-label">Wire color</div>
           <WireColorPicker value={colour} onChange={st.setWireColor} testId="wire-color" />
           <div className="menu-sep" />
-          <div className="menu-label">走线方式</div>
+          <div className="menu-label">Routing</div>
           <select value={wireRoute} onChange={(e) => st.setWireRoute(e.target.value as 'flat' | 'elevated')} data-testid="wire-route">
-            <option value="flat">硬质跳线（路径不重叠）</option>
-            <option value="elevated">杜邦线（允许重叠/跨越）</option>
+            <option value="flat">Rigid jumper (paths do not overlap)</option>
+            <option value="elevated">Dupont wire (may overlap/cross)</option>
           </select>
         </div>
       )}
@@ -290,26 +300,96 @@ export function Toolbar() {
   const hasPerfboard = design.boards.some((b) => analysisOf(design).model.boards.get(b.id)?.def.render.style === 'perfboard');
   const [menu, setMenu] = useState<null | 'project' | 'export' | 'view' | 'wire'>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [projectSource, setProjectSourceState] = useState(getProjectSource);
+
+  useEffect(() => subscribeProjectSource(setProjectSourceState), []);
 
   // 离开接线工具就关掉它的 popover：否则「开面板 → 按 v → 按 w」会让面板在没点过的情况下自己出现。
   useEffect(() => {
     if (tool !== 'wire') setMenu((m) => (m === 'wire' ? null : m));
   }, [tool]);
 
+  const rememberSource = async (name: string, handle: FileSystemFileHandle | null) => {
+    const diskPath = (await linkDiskPathByName(name)) ?? getProjectSource()?.diskPath ?? null;
+    setProjectSource({ name, handle, diskPath });
+  };
+
+  const applyImportedText = async (
+    text: string,
+    link?: { name: string; handle: FileSystemFileHandle | null }
+  ) => {
+    const r = st.importJson(text);
+    if (r.ok && link) await rememberSource(link.name, link.handle);
+    return r.ok;
+  };
+
   const onImportFile = async (f: File | undefined) => {
     if (!f) return;
     const text = await f.text();
-    st.importJson(text);
+    await applyImportedText(text, { name: f.name, handle: null });
   };
+
+  const onImportClick = async () => {
+    setMenu(null);
+    if (canUseFileSystemPicker()) {
+      try {
+        const picked = await pickProjectFile();
+        if (!picked) return;
+        await applyImportedText(picked.text, { name: picked.name, handle: picked.handle });
+        return;
+      } catch (e) {
+        st.toast('error', `Could not open file: ${(e as Error).message}`);
+        return;
+      }
+    }
+    fileRef.current?.click();
+  };
+
+  const onReloadFromDisk = async () => {
+    setMenu(null);
+    try {
+      const again = await readProjectSource();
+      if (again) {
+        await applyImportedText(again.text, {
+          name: again.name,
+          handle: projectSource?.handle ?? null
+        });
+        if (again.diskPath) {
+          setProjectSource({
+            name: again.name,
+            handle: projectSource?.handle ?? null,
+            diskPath: again.diskPath
+          });
+        }
+        return;
+      }
+      // No silent disk link yet: one more pick establishes it, then ↻ works alone.
+      if (!projectSource) {
+        st.toast('info', 'Import a .breadboard.json first, then use Reload.');
+        return;
+      }
+      if (canUseFileSystemPicker()) {
+        const picked = await pickProjectFile();
+        if (!picked) return;
+        await applyImportedText(picked.text, { name: picked.name, handle: picked.handle });
+        return;
+      }
+      fileRef.current?.click();
+    } catch (e) {
+      st.toast('error', `Reload failed: ${(e as Error).message}`);
+    }
+  };
+
+  const canReload = !!projectSource;
 
   // Short label, full story in the tooltip: the bar is for glancing at, and the
   // old full timestamp ate ~120px of it (issue #37).
-  const storageShort = storage.state === 'saved' ? '已本地保存' : storage.state === 'idle' ? '未保存' : '⚠ 未保存';
+  const storageShort = storage.state === 'saved' ? 'Saved locally' : storage.state === 'idle' ? 'Not saved' : '⚠ Not saved';
   const storageTitle =
     storage.state === 'saved'
-      ? `已本地保存于 ${new Date(storage.at).toLocaleTimeString()}`
+      ? `Saved locally at ${new Date(storage.at).toLocaleTimeString()}`
       : storage.state === 'idle'
-        ? '尚未写入本地存储'
+        ? 'Not yet written to local storage'
         : storage.message;
 
   return (
@@ -322,35 +402,57 @@ export function Toolbar() {
         </div>
         <div className="menu-wrap">
           <button className={menu === 'project' ? 'active' : ''} aria-expanded={menu === 'project'} onClick={() => setMenu(menu === 'project' ? null : 'project')} data-testid="menu-project">
-            项目 ▾
+            Project ▾
           </button>
           {menu === 'project' && (
             <div className="menu" role="menu">
-              <button onClick={() => { st.newProject(); setMenu(null); }} data-testid="menu-new">新建空项目</button>
-              <div className="menu-label">示例</div>
+              <button onClick={() => { clearProjectSource(); st.newProject(); setMenu(null); }} data-testid="menu-new">New empty project</button>
+              <div className="menu-label">Examples</div>
               {EXAMPLES.map((e) => (
-                <button key={e.key} onClick={() => { st.loadExample(e.key); setMenu(null); }} data-testid={`example-${e.key}`}>
+                <button key={e.key} onClick={() => { clearProjectSource(); st.loadExample(e.key); setMenu(null); }} data-testid={`example-${e.key}`}>
                   {e.name}
                 </button>
               ))}
               <div className="menu-sep" />
-              <button onClick={() => { fileRef.current?.click(); setMenu(null); }} data-testid="menu-import">导入 .breadboard.json…</button>
-              <button onClick={() => { exportJsonFile(design); setMenu(null); }} data-testid="menu-export-json">导出 .breadboard.json</button>
-              <button disabled={!canRestore} onClick={() => { st.restorePrevious(); setMenu(null); }} data-testid="menu-restore">恢复上一个项目</button>
+              <button onClick={() => { void onImportClick(); }} data-testid="menu-import">Import .breadboard.json…</button>
+              <button
+                disabled={!canReload}
+                onClick={() => { void onReloadFromDisk(); }}
+                title={canReload ? `Re-read “${projectSource?.name}” from disk` : 'Import a project first'}
+                data-testid="menu-reload"
+              >
+                {projectSource?.name ? `Reload “${projectSource.name}”` : 'Reload from disk'}
+              </button>
+              <button onClick={() => { exportJsonFile(design); setMenu(null); }} data-testid="menu-export-json">Export .breadboard.json</button>
+              <button disabled={!canRestore} onClick={() => { clearProjectSource(); st.restorePrevious(); setMenu(null); }} data-testid="menu-restore">Restore previous project</button>
             </div>
           )}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden data-testid="import-input" onChange={(e) => { void onImportFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <button
+            className="icon-btn"
+            disabled={!canReload}
+            onClick={() => { void onReloadFromDisk(); }}
+            title={
+              canReload
+                ? `Reload “${projectSource?.name}” from disk`
+                : 'Import a .breadboard.json first, then Reload refreshes it'
+            }
+            aria-label="Reload project from disk"
+            data-testid="reload-project"
+          >
+            <ReloadIcon />
+          </button>
         </div>
         <div className="menu-wrap">
           <button className={menu === 'export' ? 'active' : ''} aria-expanded={menu === 'export'} onClick={() => setMenu(menu === 'export' ? null : 'export')} data-testid="menu-export">
-            导出 ▾
+            Export ▾
           </button>
           {menu === 'export' && (
             <div className="menu">
-              <button onClick={() => { exportSvgFile(design, { showHoleLabels }); setMenu(null); }} data-testid="export-svg">SVG（含图例）</button>
-              <button onClick={() => { void exportPngFile(design, { showHoleLabels }).catch((e) => st.toast('error', `PNG 导出失败：${(e as Error).message}`)); setMenu(null); }} data-testid="export-png">PNG（2×）</button>
+              <button onClick={() => { exportSvgFile(design, { showHoleLabels }); setMenu(null); }} data-testid="export-svg">SVG (with legend)</button>
+              <button onClick={() => { void exportPngFile(design, { showHoleLabels }).catch((e) => st.toast('error', `PNG export failed: ${(e as Error).message}`)); setMenu(null); }} data-testid="export-png">PNG (2×)</button>
               <button onClick={() => { exportJsonFile(design); setMenu(null); }}>.breadboard.json</button>
-              <div className="menu-label">SVG/PNG 包含孔号开关、图例与未验证徽标</div>
+              <div className="menu-label">SVG/PNG include the hole-label toggle, legend and unverified badges</div>
             </div>
           )}
         </div>
@@ -361,45 +463,45 @@ export function Toolbar() {
       <div className="zone zone-tools">
         {mode === 'build' ? (
           <>
-            <div className="tool-group" role="group" aria-label="工具">
-              <button className={tool === 'select' ? 'active' : ''} onClick={() => st.setTool('select')} title="选择/移动 (V)" data-testid="tool-select">选择</button>
-              <button className={tool === 'wire' ? 'active' : ''} onClick={() => st.setTool('wire')} title="接线 (W)" data-testid="tool-wire">接线</button>
-              {hasPerfboard && <button className={tool === 'solder' ? 'active' : ''} onClick={() => st.setTool('solder')} title="焊接 (S)：悬停焊盘看状态，拖动两个焊盘建立焊锡桥" data-testid="tool-solder">焊接</button>}
-              <button className={tool === 'pan' ? 'active' : ''} onClick={() => st.setTool('pan')} title="平移 (H / 空格拖动)" data-testid="tool-pan">平移</button>
+            <div className="tool-group" role="group" aria-label="Tools">
+              <button className={tool === 'select' ? 'active' : ''} onClick={() => st.setTool('select')} title="Select/Move (V)" data-testid="tool-select">Select</button>
+              <button className={tool === 'wire' ? 'active' : ''} onClick={() => st.setTool('wire')} title="Wire (W)" data-testid="tool-wire">Wire</button>
+              {hasPerfboard && <button className={tool === 'solder' ? 'active' : ''} onClick={() => st.setTool('solder')} title="Solder (S): hover a pad to see its state, drag between two pads to create a solder bridge" data-testid="tool-solder">Solder</button>}
+              <button className={tool === 'pan' ? 'active' : ''} onClick={() => st.setTool('pan')} title="Pan (H / Space-drag)" data-testid="tool-pan">Pan</button>
             </div>
             {tool === 'wire' && <WireOptionsMenu open={menu === 'wire'} onToggle={() => setMenu(menu === 'wire' ? null : 'wire')} onClose={() => setMenu((m) => (m === 'wire' ? null : m))} />}
             <span className="sep" />
-            <button className="icon-btn" onClick={st.undo} disabled={!past} title="撤销 (⌘Z)" aria-label="撤销" data-testid="undo"><UndoIcon /></button>
-            <button className="icon-btn" onClick={st.redo} disabled={!future} title="重做 (⇧⌘Z)" aria-label="重做" data-testid="redo"><RedoIcon /></button>
+            <button className="icon-btn" onClick={st.undo} disabled={!past} title="Undo (⌘Z)" aria-label="Undo" data-testid="undo"><UndoIcon /></button>
+            <button className="icon-btn" onClick={st.redo} disabled={!future} title="Redo (⇧⌘Z)" aria-label="Redo" data-testid="redo"><RedoIcon /></button>
             <span className="sep" />
-            <button className="icon-btn" onClick={st.copySelection} disabled={!selectedCount} title="复制选中的元件/面包板 (⌘C)" aria-label="复制" data-testid="copy"><CopyIcon /></button>
-            <button className="icon-btn" onClick={() => st.pasteClipboard(null)} disabled={!hasClipboard} title="粘贴 (⌘V 粘到指针所在的孔位；按钮粘到原位右下方)" aria-label="粘贴" data-testid="paste"><PasteIcon /></button>
+            <button className="icon-btn" onClick={st.copySelection} disabled={!selectedCount} title="Copy selected components/breadboards (⌘C)" aria-label="Copy" data-testid="copy"><CopyIcon /></button>
+            <button className="icon-btn" onClick={() => st.pasteClipboard(null)} disabled={!hasClipboard} title="Paste (⌘V pastes at the hole under the pointer; the button pastes below and to the right of the original)" aria-label="Paste" data-testid="paste"><PasteIcon /></button>
           </>
         ) : mode === 'sim' ? (
           <SimulatorToolbar />
         ) : (
-          <span className="muted small" data-testid="hardware-hint">实机：连接一块真板看它的输出，画布只读</span>
+          <span className="muted small" data-testid="hardware-hint">Hardware: connect a real board to watch its output; the canvas is read-only</span>
         )}
       </div>
       <span className="spacer" />
       {/* 右区 · 视图与状态：模式无关，所以它在三种模式下都在同一个位置。 */}
       <div className="zone zone-view">
         <ViewMenu open={menu === 'view'} onToggle={() => setMenu(menu === 'view' ? null : 'view')} onClose={() => setMenu((m) => (m === 'view' ? null : m))} />
-        <div className="zoom-cluster" role="group" aria-label="缩放">
-          <ZoomButton label="－" factor={ZOOM_STEP_OUT} title="缩小（按住连续缩放）" testId="zoom-out" />
-          <ZoomButton label="＋" factor={ZOOM_STEP_IN} title="放大（按住连续缩放）" testId="zoom-in" />
+        <div className="zoom-cluster" role="group" aria-label="Zoom">
+          <ZoomButton label="−" factor={ZOOM_STEP_OUT} title="Zoom out (hold to keep zooming)" testId="zoom-out" />
+          <ZoomButton label="+" factor={ZOOM_STEP_IN} title="Zoom in (hold to keep zooming)" testId="zoom-in" />
         </div>
         <button
           className="icon-btn"
           onClick={() => canvasApi()?.rotateBy(90)}
           onContextMenu={(e) => { e.preventDefault(); canvasApi()?.rotateBy(-90); }}
-          title="视图旋转 90°（右键反向转；只影响显示，不改设计数据）"
-          aria-label="旋转视图"
+          title="Rotate view 90° (right-click rotates the other way; display only, design data unchanged)"
+          aria-label="Rotate view"
           data-testid="rotate-view"
         >
           <RotateIcon />
         </button>
-        <button className="icon-btn" onClick={() => canvasApi()?.fit()} title="适应全部 (F)" aria-label="适应全部" data-testid="fit"><FitIcon /></button>
+        <button className="icon-btn" onClick={() => canvasApi()?.fit()} title="Fit all (F)" aria-label="Fit all" data-testid="fit"><FitIcon /></button>
         <ModeSwitch mode={mode} />
         <ThemeSwitch />
         <span className={`storage ${storage.state}`} title={storageTitle} data-testid="storage-status">{storageShort}</span>

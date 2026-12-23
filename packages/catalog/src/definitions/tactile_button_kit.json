@@ -1,0 +1,108 @@
+{
+  "kind": "component",
+  "featured": true,
+  "id": "tactile_button_kit",
+  "version": 1,
+  "name": "Tactile button with cap (kit)",
+  "manufacturer": "generic",
+  "model": "momentary tactile switch from starter kit",
+  "description": "Momentary non-latching button from the kit (×6). Physically 4 legs in two connected pairs. Electrically modeled as two ends A/B. Recommended wiring: GPIO — button — GND, INPUT_PULLUP, with debounce. Continuity-check the pairs before mounting.",
+  "keywords": ["button", "tactile", "cap", "kit", "switch"],
+  "category": "input",
+  "mount": "breadboard",
+  "origin": "top_left",
+  "generator": {
+    "type": "single_row_header",
+    "edge": "top",
+    "inset_um": 1270
+  },
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "pin_names": {
+        "type": "array",
+        "items": { "type": "string" },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "body_size_um": {
+        "type": "array",
+        "items": { "type": "integer" },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "mount_orientation": {
+        "type": "string",
+        "enum": ["upright", "flat"]
+      },
+      "closed": {
+        "type": "boolean",
+        "title": "Pressed (A–B closed)",
+        "description": "State for layout/checks; released by default"
+      }
+    }
+  },
+  "params_default": {
+    "pin_names": ["A", "B"],
+    "body_size_um": [6080, 6080],
+    "mount_orientation": "upright",
+    "closed": false
+  },
+  "body": {
+    "size_um": [6080, 6080],
+    "height_um": 8000,
+    "standoff_um": 0,
+    "corner_radius_um": 400
+  },
+  "pins": [],
+  "pin_meta": {
+    "A": {
+      "role": "passive",
+      "aliases": ["1", "3"],
+      "notes": "To GPIO with INPUT_PULLUP"
+    },
+    "B": {
+      "role": "passive",
+      "aliases": ["2", "4"],
+      "notes": "To GND"
+    }
+  },
+  "conduction": [
+    {
+      "kind": "switch",
+      "pins": ["A", "B"],
+      "state_param": "closed"
+    }
+  ],
+  "electrical": {
+    "supply_voltage_v": null,
+    "supply_current_ma": { "typical": 0, "peak": null },
+    "io_voltage_v": null,
+    "i2c": null,
+    "notes": "Passive normally-open contact"
+  },
+  "features": [
+    {
+      "type": "button",
+      "label": "BTN",
+      "rect_um": { "x": 800, "y": 800, "w": 4480, "h": 4480 }
+    }
+  ],
+  "render": [
+    { "t": "rect", "x": 0, "y": 0, "w": 6080, "h": 6080, "rx": 400, "fill": "#1f2937", "stroke": "#4b5563", "sw": 200 },
+    { "t": "circle", "cx": 3040, "cy": 3040, "r": 1800, "fill": "#e5e7eb", "stroke": "#6b7280", "sw": 150 },
+    { "t": "circle", "cx": 3040, "cy": 3040, "r": 900, "fill": "#9ca3af" },
+    { "t": "text", "x": 3040, "y": -500, "text": "BTN", "size": 900, "fill": "#94a3b8", "anchor": "middle" }
+  ],
+  "geometry_status": "approximate",
+  "electrical_status": "approximate",
+  "status_notes": "Body size with cap is approximate. Leg pairs were not continuity-checked on a kit sample.",
+  "sources": [
+    {
+      "title": "ESP32/hardware/starter-kit.md",
+      "note": "Buttons with caps ×6"
+    }
+  ],
+  "license": { "spdx": "MIT", "attribution": "ESP32 kit catalog for zagoguleolog/ESP32" }
+}

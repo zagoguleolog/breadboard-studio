@@ -18,10 +18,10 @@ export interface BuildStep {
 }
 
 function endpointLabel(model: DesignModel, ep: ResolvedEndpoint | null): string {
-  if (!ep) return '（未指定）';
+  if (!ep) return '(unspecified)';
   if (ep.kind === 'terminal') {
     const pc = model.components.get(ep.component_id);
-    return `${pc?.instance.name ?? ep.component_id} 端子 ${ep.pin}`;
+    return `${pc?.instance.name ?? ep.component_id} terminal ${ep.pin}`;
   }
   const pb = model.boards.get(ep.board_id);
   const st = model.holes.get(ep.address);
@@ -34,13 +34,13 @@ function endpointLabel(model: DesignModel, ep: ResolvedEndpoint | null): string 
       const s = model.holes.get(`${pb.instance.id}.${h}`);
       if (s?.status === 'occupied') {
         const pc = model.components.get(s.component_id!);
-        ctx = `，同组 ${pc?.instance.name ?? s.component_id}.${s.pin}`;
+        ctx = `, same group as ${pc?.instance.name ?? s.component_id}.${s.pin}`;
         break;
       }
     }
   }
   void st;
-  return `${pb?.instance.name ?? ep.board_id} 孔 ${parsed.name}${ctx}`;
+  return `${pb?.instance.name ?? ep.board_id} hole ${parsed.name}${ctx}`;
 }
 
 /** Wire-by-wire build guide. It is guidance only and never proves the physical circuit conducts. */

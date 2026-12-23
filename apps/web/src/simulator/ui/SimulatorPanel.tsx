@@ -11,7 +11,7 @@ import { SensorSliders } from './SensorSliders';
 import { NetTimeline } from './NetTimeline';
 import { RecordingPanel } from './RecordingPanel';
 
-const SEVERITY_LABEL: Record<SimDiagnostic['severity'], string> = { error: '错误', warning: '警告', info: '信息' };
+const SEVERITY_LABEL: Record<SimDiagnostic['severity'], string> = { error: 'Error', warning: 'Warning', info: 'Info' };
 type SimulationPatch = Extract<Op, { op: 'set_simulation_config' }>['patch'];
 
 function formatUs(us: number): string {
@@ -27,7 +27,7 @@ function NameField({ value, onCommit, testId }: { value: string; onCommit: (v: s
     if (next && next !== value) onCommit(next);
     else setV(value);
   };
-  return <input type="text" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} title="程序名称（回车或失焦保存）" data-testid={testId} />;
+  return <input type="text" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} title="Program name (Enter or blur to save)" data-testid={testId} />;
 }
 
 function SeedField({ value, onCommit }: { value: number | undefined; onCommit: (v: number | null) => void }) {
@@ -49,8 +49,8 @@ function SeedField({ value, onCommit }: { value: number | undefined; onCommit: (
   };
   return (
     <label className="field">
-      <span>随机种子</span>
-      <input type="number" min={0} step={1} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} placeholder="未设置" data-testid="sim-seed" />
+      <span>Random seed</span>
+      <input type="number" min={0} step={1} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} placeholder="Not set" data-testid="sim-seed" />
     </label>
   );
 }
@@ -85,9 +85,9 @@ export function SimulatorPanel() {
     if (!target) return;
     const id = nextProgramId(design);
     const n = (design.programs?.length ?? 0) + 1;
-    const ops: Op[] = [{ op: 'add_program', program: createProgramAsset({ id, target_component_id: target, name: `程序 ${n}` }) }];
+    const ops: Op[] = [{ op: 'add_program', program: createProgramAsset({ id, target_component_id: target, name: `Program ${n}` }) }];
     if (!activeProgram(design)) ops.push({ op: 'set_simulation_config', patch: { active_program_id: id } });
-    const r = st.apply(ops, '新建程序');
+    const r = st.apply(ops, 'New program');
     if (r.ok) sim.openEditor(id);
   };
 
@@ -100,63 +100,63 @@ export function SimulatorPanel() {
 
   return (
     <div className="sim-panel" data-testid="sim-panel">
-      <div className="panel-title">仿真</div>
+      <div className="panel-title">Simulate</div>
       <div className="sim-header">
         <span className={`sim-light sim-light-${status}`} data-testid="sim-panel-status">{STATUS_LABELS[status]}</span>
-        <span>会话 {sessionId ?? '—'}</span>
-        <span>虚拟时间 {formatUs(nowUs)}</span>
+        <span>Session {sessionId ?? '—'}</span>
+        <span>Virtual time {formatUs(nowUs)}</span>
       </div>
 
       <section className="sim-section">
-        <div className="sim-section-title">目标主控</div>
+        <div className="sim-section-title">Target MCU</div>
         {targets.length === 0 ? (
-          <p className="muted small" data-testid="sim-no-mcu">先回到「搭建」，从元件库添加主控（ESP32-S3）</p>
+          <p className="muted small" data-testid="sim-no-mcu">Go back to “Build” and add an MCU (ESP32-S3) from the Parts library</p>
         ) : (
           <select value={target ?? ''} onChange={(e) => setChosen(e.target.value)} data-testid="sim-target">
             {targets.map((c) => (
-              <option key={c.id} value={c.id}>{mcuLabel(c)}{mcus.some((m) => m.id === c.id) ? '' : '（非主控）'}</option>
+              <option key={c.id} value={c.id}>{mcuLabel(c)}{mcus.some((m) => m.id === c.id) ? '' : ' (not an MCU)'}</option>
             ))}
           </select>
         )}
       </section>
 
       <section className="sim-section">
-        <div className="sim-section-title">程序</div>
+        <div className="sim-section-title">Programs</div>
         <div className="sim-program-list" data-testid="sim-program-list">
-          {programs.length === 0 && <p className="muted small">{target ? '这个主控还没有程序。' : '选择主控后可以新建程序。'}</p>}
+          {programs.length === 0 && <p className="muted small">{target ? 'This MCU has no program yet.' : 'Select an MCU to create a program.'}</p>}
           {programs.map((p) => {
             const isActive = active?.id === p.id;
             return (
               <div key={p.id} className={`sim-program ${isActive ? 'active' : ''}`} data-testid={`sim-program-${p.id}`}>
                 <div className="sim-program-head">
-                  <input type="radio" name="sim-active-program" checked={isActive} onChange={() => setConfig({ active_program_id: p.id }, '设为当前程序')} title="设为当前运行的程序" data-testid={`sim-program-active-${p.id}`} />
-                  <NameField value={p.name} onCommit={(name) => st.apply([{ op: 'update_program', id: p.id, patch: { name } }], '重命名程序')} testId={`sim-program-name-${p.id}`} />
+                  <input type="radio" name="sim-active-program" checked={isActive} onChange={() => setConfig({ active_program_id: p.id }, 'Set as current program')} title="Set as the program to run" data-testid={`sim-program-active-${p.id}`} />
+                  <NameField value={p.name} onCommit={(name) => st.apply([{ op: 'update_program', id: p.id, patch: { name } }], 'Rename program')} testId={`sim-program-name-${p.id}`} />
                 </div>
                 <div className="sim-program-meta">
                   <span className="sim-lang">Studio TypeScript · <code>{p.id}</code></span>
                   <span className="spacer" />
-                  <button className="small" onClick={() => sim.openEditor(p.id)} data-testid={`sim-open-editor-${p.id}`}>打开代码编辑器</button>
-                  <button className="small danger" onClick={() => st.apply([{ op: 'remove_program', id: p.id }], '删除程序')} data-testid={`sim-delete-program-${p.id}`}>删除</button>
+                  <button className="small" onClick={() => sim.openEditor(p.id)} data-testid={`sim-open-editor-${p.id}`}>Open code editor</button>
+                  <button className="small danger" onClick={() => st.apply([{ op: 'remove_program', id: p.id }], 'Delete program')} data-testid={`sim-delete-program-${p.id}`}>Delete</button>
                 </div>
               </div>
             );
           })}
         </div>
         <div className="row">
-          <button className="primary" onClick={newProgram} disabled={!target || !mcus.some((m) => m.id === target)} data-testid="sim-new-program">新建程序</button>
+          <button className="primary" onClick={newProgram} disabled={!target || !mcus.some((m) => m.id === target)} data-testid="sim-new-program">New program</button>
         </div>
       </section>
 
       <section className="sim-section">
-        <div className="sim-section-title">启动配置</div>
+        <div className="sim-section-title">Launch settings</div>
         <div className="row">
           <label className="field">
-            <span>倍速</span>
+            <span>Speed</span>
             <select
               value={String(config.speed ?? 1)}
               onChange={(e) => {
                 const speed = Number(e.target.value) as SimulationSpeed;
-                const r = setConfig({ speed }, '设置倍速');
+                const r = setConfig({ speed }, 'Set speed');
                 if (r.ok) sim.setSpeed(speed);
               }}
               data-testid="sim-speed"
@@ -166,11 +166,11 @@ export function SimulatorPanel() {
               ))}
             </select>
           </label>
-          <SeedField value={config.random_seed} onCommit={(random_seed) => setConfig({ random_seed }, '设置随机种子')} />
+          <SeedField value={config.random_seed} onCommit={(random_seed) => setConfig({ random_seed }, 'Set random seed')} />
         </div>
         <div className="field">
-          <span>USB 供电</span>
-          {mcus.length === 0 && <span className="muted small">没有主控。</span>}
+          <span>USB power</span>
+          {mcus.length === 0 && <span className="muted small">No MCU.</span>}
           {mcus.map((c) => (
             <label key={c.id} className="toggle">
               <input
@@ -180,7 +180,7 @@ export function SimulatorPanel() {
                   const next = new Set(usb);
                   if (e.target.checked) next.add(c.id);
                   else next.delete(c.id);
-                  setConfig({ usb_powered_components: next.size ? [...next] : null }, 'USB 供电');
+                  setConfig({ usb_powered_components: next.size ? [...next] : null }, 'USB power');
                 }}
                 data-testid={`sim-usb-${c.id}`}
               />
@@ -192,12 +192,12 @@ export function SimulatorPanel() {
 
       <section className="sim-section">
         <div className="sim-section-title sim-section-head">
-          诊断
+          Diagnostics 
           <span className="spacer" />
-          {status === 'idle' && diagnostics.length > 0 && <button className="small" onClick={sim.clearDiagnostics} data-testid="sim-clear-diagnostics">清除</button>}
+          {status === 'idle' && diagnostics.length > 0 && <button className="small" onClick={sim.clearDiagnostics} data-testid="sim-clear-diagnostics">Clear</button>}
         </div>
         <ul className="sim-diagnostics" data-testid="sim-diagnostics">
-          {diagnostics.length === 0 && <li className="muted small">没有诊断信息。</li>}
+          {diagnostics.length === 0 && <li className="muted small">No diagnostics.</li>}
           {diagnostics.map((d, i) => (
             <li key={`${d.code}-${i}`} className="sim-diagnostic" onClick={() => onDiagnostic(d)} title={d.source ? `${d.source.programId}:${d.source.line}:${d.source.column}` : d.code} data-testid={`sim-diagnostic-${d.code}`}>
               <span className={`tag ${d.severity}`}>{SEVERITY_LABEL[d.severity]}</span>
@@ -213,17 +213,17 @@ export function SimulatorPanel() {
       <SensorSliders />
 
       <section className="sim-section">
-        <div className="sim-section-title">串口</div>
+        <div className="sim-section-title">Serial</div>
         <SerialConsole />
       </section>
 
       <section className="sim-section">
-        <div className="sim-section-title">网络监视</div>
+        <div className="sim-section-title">Net monitor</div>
         <IoInspector />
       </section>
 
       <section className="sim-section">
-        <div className="sim-section-title">时间线</div>
+        <div className="sim-section-title">Timeline</div>
         <NetTimeline />
       </section>
 

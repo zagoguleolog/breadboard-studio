@@ -129,9 +129,9 @@ describe('bb CLI', () => {
     for (const w of design.wires) expect(svg).toContain(`data-wire="${w.id}"`);
     for (const b of design.boards) expect(svg).toContain(`id="board:${b.id}"`);
     for (const c of design.components) expect(svg).toContain(`id="component:${c.id}"`);
-    expect(svg).toContain('图例');
+    expect(svg).toContain('Legend');
     expect(svg).toContain('D4');
-    expect(svg).toContain('几何近似');
+    expect(svg).toContain('Geom approx');
     const vb = /viewBox="([-\d. ]+)"/.exec(svg)!;
     const [x, y, w, h] = vb[1]!.split(' ').map(Number);
     // Every polyline point must lie inside the viewBox (no clipping).
@@ -200,7 +200,7 @@ describe('bb CLI', () => {
     expect(readFileSync(bare, 'utf8')).toBe(before);
     const board = json(['autowire', out, '--host', 'bb', '--all', '--dry-run']);
     expect(board.code).toBe(1);
-    expect((board.json.error as { message: string }).message).toContain('面包板');
+    expect((board.json.error as { message: string }).message).toContain('is a board');
 
     // --optimize greedy vs the default global search: both valid, global never worse under the reported objective.
     const envSrc = loadDesign(readFileSync(join(examples, 'environment_node.breadboard.json'), 'utf8')).design!;

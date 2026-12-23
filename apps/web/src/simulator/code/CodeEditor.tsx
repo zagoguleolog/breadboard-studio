@@ -46,7 +46,7 @@ export function CodeEditor() {
 
   const save = (): boolean => {
     if (!dirty) return true;
-    const r = useStore.getState().apply([{ op: 'update_program', id, patch: { source: text } }], '保存程序');
+    const r = useStore.getState().apply([{ op: 'update_program', id, patch: { source: text } }], 'Save program');
     if (r.ok) sim.clearDraft(id);
     return r.ok;
   };
@@ -103,15 +103,15 @@ export function CodeEditor() {
 
   return (
     <div className="code-editor" style={{ height }} data-testid="code-editor">
-      <div className={`code-handle ${dragging ? 'dragging' : ''}`} onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleUp} onPointerCancel={onHandleUp} title="拖动调整高度" data-testid="code-handle" />
+      <div className={`code-handle ${dragging ? 'dragging' : ''}`} onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleUp} onPointerCancel={onHandleUp} title="Drag to adjust height" data-testid="code-handle" />
       <div className="code-head">
         <strong>{program.name}</strong>
-        <span className="muted">目标 <code>{program.target_component_id}</code> · Studio TypeScript · <code>{program.entry ?? 'main.ts'}</code></span>
-        <span className={`code-dirty ${dirty ? 'dirty' : ''}`} data-testid="code-dirty">{dirty ? '未保存' : '已保存'}</span>
+        <span className="muted">Target <code>{program.target_component_id}</code> · Studio TypeScript · <code>{program.entry ?? 'main.ts'}</code></span>
+        <span className={`code-dirty ${dirty ? 'dirty' : ''}`} data-testid="code-dirty">{dirty ? 'Unsaved' : 'Saved'}</span>
         <span className="spacer" />
-        <button className="small" onClick={save} disabled={!dirty} title="保存 (⌘/Ctrl+S)" data-testid="code-save">保存</button>
-        <button className="small primary" onClick={saveAndRun} title="保存并运行 (⌘/Ctrl+Enter)" data-testid="code-run">保存并运行</button>
-        <button className="small" onClick={close} title="关闭 (Esc)，草稿会保留" data-testid="code-close">关闭</button>
+        <button className="small" onClick={save} disabled={!dirty} title="Save (⌘/Ctrl+S)" data-testid="code-save">Save</button>
+        <button className="small primary" onClick={saveAndRun} title="Save and run (⌘/Ctrl+Enter)" data-testid="code-run">Save and run</button>
+        <button className="small" onClick={close} title="Close (Esc); the draft is kept" data-testid="code-close">Close</button>
       </div>
       <div className="code-body">
         <pre className="code-gutter" ref={gutterRef} aria-hidden="true">

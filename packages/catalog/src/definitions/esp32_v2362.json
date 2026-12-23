@@ -1,0 +1,273 @@
+{
+  "kind": "component",
+  "featured": true,
+  "id": "esp32_v2362",
+  "version": 1,
+  "name": "ESP32 V2362 (30-pin)",
+  "manufacturer": "unknown",
+  "model": "V2362, ESP-32 module, MicroUSB, 30-pin dual header",
+  "description": "Board from our kit: 30 pins, MicroUSB, EN/BOOT. Left/right header pin order is NOT confirmed from photos of both sides — the mapping below is a typical 30-pin DevKit clone guide; verify silkscreen before wiring. Classic ESP32 (not S3/C3). 3.3 V logic.",
+  "keywords": ["ESP32", "V2362", "DevKit", "MCU", "WROOM"],
+  "category": "mcu",
+  "mount": "breadboard",
+  "origin": "top_left",
+  "preferred_rotation_deg": 90,
+  "generator": {
+    "type": "dual_row_header",
+    "first_pin_um": 2540
+  },
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "pins_per_side": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 40,
+        "description": "Pins per side"
+      },
+      "row_spacing_um": {
+        "type": "integer",
+        "minimum": 2540,
+        "description": "Header row spacing (µm). 22860 = 0.9 in — lands on rows c↔j on a standard Studio breadboard; 25400 often hangs off the edge."
+      },
+      "body_size_um": {
+        "type": "array",
+        "items": { "type": "integer" },
+        "minItems": 2,
+        "maxItems": 2,
+        "description": "Board width × length (µm)"
+      },
+      "left_pin_names": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Left row top to bottom (orientation: USB at the bottom edge)"
+      },
+      "right_pin_names": {
+        "type": "array",
+        "items": { "type": "string" },
+        "description": "Right row top to bottom"
+      }
+    }
+  },
+  "params_default": {
+    "pins_per_side": 15,
+    "row_spacing_um": 22860,
+    "body_size_um": [28000, 51500],
+    "left_pin_names": [
+      "3V3",
+      "GND_2",
+      "D15",
+      "D2",
+      "D4",
+      "RX2",
+      "TX2",
+      "D5",
+      "D18",
+      "D19",
+      "D21",
+      "RX0",
+      "TX0",
+      "D22",
+      "D23"
+    ],
+    "right_pin_names": [
+      "EN",
+      "VP",
+      "VN",
+      "D34",
+      "D35",
+      "D32",
+      "D33",
+      "D25",
+      "D26",
+      "D27",
+      "D14",
+      "D12",
+      "D13",
+      "GND_1",
+      "VIN"
+    ]
+  },
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "i2c_sda_pin": { "type": "string", "description": "SDA pin (default D21 / GPIO21)" },
+      "i2c_scl_pin": { "type": "string", "description": "SCL pin (default D22 / GPIO22)" },
+      "supply_3v3_max_ma": {
+        "type": ["number", "null"],
+        "description": "Max current available from 3V3 outward (mA); unknown — null"
+      }
+    }
+  },
+  "config_default": {
+    "i2c_sda_pin": "D21",
+    "i2c_scl_pin": "D22",
+    "supply_3v3_max_ma": null
+  },
+  "body": {
+    "size_um": [28000, 51500],
+    "height_um": 12000,
+    "standoff_um": 2500,
+    "corner_radius_um": 1000
+  },
+  "pins": [],
+  "pin_meta": {
+    "3V3": { "role": "power_out", "voltage_v": 3.3, "max_source_ma": null, "notes": "Board LDO output; current budget unknown" },
+    "VIN": { "role": "power_in", "voltage_v": null, "notes": "Do not treat as a free-form input without the board schematic" },
+    "GND_1": { "role": "ground" },
+    "GND_2": { "role": "ground" },
+    "EN": {
+      "role": "signal_in",
+      "io_voltage_v": 3.3,
+      "direction": "in",
+      "aliases": ["RST"],
+      "auto_wire": "skip",
+      "notes": "Reset/enable; not a normal GPIO"
+    },
+    "VP": { "role": "gpio", "io_voltage_v": 3.3, "direction": "in", "aliases": ["GPIO36"], "notes": "ADC1; input only" },
+    "VN": { "role": "gpio", "io_voltage_v": 3.3, "direction": "in", "aliases": ["GPIO39"], "notes": "ADC1; input only" },
+    "D34": { "role": "gpio", "io_voltage_v": 3.3, "direction": "in", "aliases": ["GPIO34"], "notes": "Input only; no internal pull" },
+    "D35": { "role": "gpio", "io_voltage_v": 3.3, "direction": "in", "aliases": ["GPIO35"], "notes": "Input only; no internal pull" },
+    "D32": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO32"] },
+    "D33": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO33"] },
+    "D25": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO25"] },
+    "D26": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO26"] },
+    "D27": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO27"] },
+    "D14": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO14"] },
+    "D12": {
+      "role": "gpio",
+      "io_voltage_v": 3.3,
+      "direction": "bidir",
+      "drive": "push_pull",
+      "aliases": ["GPIO12"],
+      "auto_wire": "avoid",
+      "multiplex": ["strapping"],
+      "notes": "Strapping at boot"
+    },
+    "D13": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO13"] },
+    "D15": {
+      "role": "gpio",
+      "io_voltage_v": 3.3,
+      "direction": "bidir",
+      "drive": "push_pull",
+      "aliases": ["GPIO15"],
+      "auto_wire": "avoid",
+      "multiplex": ["strapping"]
+    },
+    "D2": {
+      "role": "gpio",
+      "io_voltage_v": 3.3,
+      "direction": "bidir",
+      "drive": "push_pull",
+      "aliases": ["GPIO2"],
+      "auto_wire": "avoid",
+      "multiplex": ["strapping"]
+    },
+    "D4": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO4"] },
+    "RX2": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO16"], "notes": "Usually GPIO16 on WROOM; confirm for modules with PSRAM" },
+    "TX2": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO17"] },
+    "D5": {
+      "role": "gpio",
+      "io_voltage_v": 3.3,
+      "direction": "bidir",
+      "drive": "push_pull",
+      "aliases": ["GPIO5"],
+      "auto_wire": "avoid",
+      "multiplex": ["strapping"]
+    },
+    "D18": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO18"] },
+    "D19": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO19"] },
+    "D21": {
+      "role": "gpio",
+      "io_voltage_v": 3.3,
+      "direction": "bidir",
+      "drive": "push_pull",
+      "aliases": ["GPIO21"],
+      "notes": "Recommended SDA for the OLED in our kit"
+    },
+    "RX0": {
+      "role": "signal_in",
+      "io_voltage_v": 3.3,
+      "direction": "in",
+      "aliases": ["GPIO3"],
+      "auto_wire": "skip",
+      "notes": "UART0 RX for firmware/log"
+    },
+    "TX0": {
+      "role": "signal_out",
+      "io_voltage_v": 3.3,
+      "direction": "out",
+      "drive": "push_pull",
+      "aliases": ["GPIO1"],
+      "auto_wire": "skip",
+      "notes": "UART0 TX for firmware/log"
+    },
+    "D22": {
+      "role": "gpio",
+      "io_voltage_v": 3.3,
+      "direction": "bidir",
+      "drive": "push_pull",
+      "aliases": ["GPIO22"],
+      "notes": "Recommended SCL for the OLED in our kit"
+    },
+    "D23": { "role": "gpio", "io_voltage_v": 3.3, "direction": "bidir", "drive": "push_pull", "aliases": ["GPIO23"] }
+  },
+  "internal_nets": [["GND_1", "GND_2"]],
+  "electrical": {
+    "supply_voltage_v": { "min": 5, "max": 5 },
+    "supply_current_ma": { "typical": null, "peak": null },
+    "io_voltage_v": 3.3,
+    "i2c": {
+      "sda_pin": "D21",
+      "scl_pin": "D22",
+      "configurable": true,
+      "controllers": 2,
+      "mappable": true,
+      "pullups": { "state": "unknown" },
+      "notes": "GPIO21/GPIO22 are convenient I²C pins for our OLED; confirm SoftWire/Wire.begin mapping in firmware"
+    },
+    "notes": "GPIOs are not 5 V tolerant. Flash GPIO6–11 are usually not broken out on this board — do not use them if they appear."
+  },
+  "features": [
+    {
+      "type": "usb_micro",
+      "label": "MicroUSB",
+      "side": "bottom",
+      "rect_um": { "x": 7000, "y": 49000, "w": 14000, "h": 2500 }
+    },
+    {
+      "type": "antenna_area",
+      "label": "Module antenna",
+      "side": "top",
+      "rect_um": { "x": 5000, "y": 0, "w": 18000, "h": 5000 }
+    }
+  ],
+  "render": [
+    { "t": "rect", "x": 0, "y": 0, "w": 28000, "h": 51500, "rx": 1000, "fill": "#0f172a", "stroke": "#334155", "sw": 200 },
+    { "t": "rect", "x": 5000, "y": 6000, "w": 18000, "h": 22000, "rx": 400, "fill": "#1e293b", "stroke": "#475569", "sw": 120 },
+    { "t": "text", "x": 14000, "y": 16000, "text": "ESP32", "size": 2200, "fill": "#e2e8f0", "anchor": "middle" },
+    { "t": "text", "x": 14000, "y": 19000, "text": "V2362", "size": 1400, "fill": "#94a3b8", "anchor": "middle" },
+    { "t": "text", "x": 14000, "y": 36000, "text": "30-pin", "size": 1100, "fill": "#64748b", "anchor": "middle" },
+    { "t": "text", "x": 14000, "y": 50500, "text": "MicroUSB", "size": 900, "fill": "#64748b", "anchor": "middle" }
+  ],
+  "geometry_status": "unknown",
+  "electrical_status": "approximate",
+  "status_notes": "Pin order is a typical 30-pin clone guide; not verified against V2362 silkscreen on both headers. In the model, left/right are chosen so that at rotation 90° with the anchor on row c, signal pins (3V3, I²C, GPIO) land on the reachable half of the breadboard (a/b free); this is NOT a claim about the board's physical left/right header. Dimensions are approximate. GPIO electrical roles follow classic ESP32 rules (hardware/esp32-v2362.md).",
+  "sources": [
+    {
+      "title": "ESP32/hardware/esp32-v2362.md",
+      "note": "GPIO functions and power limits for our kit"
+    },
+    {
+      "title": "ESP32/hardware/starter-kit.md",
+      "note": "Inventory: V2362 board, 30 pins"
+    },
+    {
+      "title": "Espressif ESP32 Datasheet",
+      "url": "https://documentation.espressif.com/ESP32_datasheet_en.pdf"
+    }
+  ],
+  "license": { "spdx": "MIT", "attribution": "ESP32 kit catalog for zagoguleolog/ESP32" }
+}

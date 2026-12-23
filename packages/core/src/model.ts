@@ -124,7 +124,7 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
   const seen = new Map<string, string>();
   const checkId = (id: string, kind: string) => {
     const prev = seen.get(id);
-    if (prev) issues.push(err('duplicate_id', 'schema', `重复的 ID "${id}"（${prev} 与 ${kind}）`, [id], { suggestion: '为每个对象使用唯一 ID。' }));
+    if (prev) issues.push(err('duplicate_id', 'schema', `Duplicate ID "${id}" (${prev} and ${kind})`, [id], { suggestion: 'Give every object a unique ID.' }));
     else seen.set(id, kind);
   };
   for (const b of design.boards) checkId(b.id, 'board');
@@ -139,7 +139,7 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
   for (const b of design.boards) {
     const def = catalog.getBoard(b.model);
     if (!def) {
-      issues.push(err('unknown_model', 'schema', `面包板 "${b.id}" 引用了未知型号 ${b.model}`, [b.id], { suggestion: '使用 `bb catalog list` 查看可用型号，或在 embedded_catalog 中提供定义。' }));
+      issues.push(err('unknown_model', 'schema', `Board "${b.id}" references unknown model ${b.model}`, [b.id], { suggestion: 'Run `bb catalog list` to see available models, or provide a definition in embedded_catalog.' }));
       continue;
     }
     const resolved = resolveBoard(def);
@@ -163,33 +163,33 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
   for (const c of design.components) {
     const def = catalog.getComponent(c.model);
     if (!def) {
-      issues.push(err('unknown_model', 'schema', `元件 "${c.id}" 引用了未知型号 ${c.model}`, [c.id], { suggestion: '使用 `bb catalog list` 查看可用型号。' }));
+      issues.push(err('unknown_model', 'schema', `Component "${c.id}" references unknown model ${c.model}`, [c.id], { suggestion: 'Run `bb catalog list` to see available models.' }));
       continue;
     }
     const resolved = resolveComponent(def, c.params, c.config);
     for (const msg of resolved.issues) {
-      issues.push(err('params_invalid', 'schema', `元件 "${c.id}" 的参数无效：${msg}`, [c.id]));
+      issues.push(err('params_invalid', 'schema', `Component "${c.id}" has invalid parameters: ${msg}`, [c.id]));
     }
     let transform: Transform | null = null;
     let onBoard = false;
     if (c.placement.kind === 'board') {
       const pb = boards.get(c.placement.board_id);
       if (!pb) {
-        issues.push(err('unknown_board', 'schema', `元件 "${c.id}" 放置在不存在的面包板 "${c.placement.board_id}" 上`, [c.id]));
+        issues.push(err('unknown_board', 'schema', `Component "${c.id}" is placed on a missing board "${c.placement.board_id}"`, [c.id]));
         continue;
       }
       const hole = pb.resolved.holes.get(c.placement.anchor_hole);
       if (!hole) {
-        issues.push(err('invalid_hole', 'schema', `元件 "${c.id}" 的锚点孔 "${c.placement.board_id}.${c.placement.anchor_hole}" 不存在`, [c.id], { endpoints: [holeAddress(c.placement.board_id, c.placement.anchor_hole)], suggestion: '孔名形如 a1–j30 或 top_outer_1。' }));
+        issues.push(err('invalid_hole', 'schema', `Anchor hole "${c.placement.board_id}.${c.placement.anchor_hole}" of component "${c.id}" does not exist`, [c.id], { endpoints: [holeAddress(c.placement.board_id, c.placement.anchor_hole)], suggestion: 'Hole names look like a1–j30 or top_outer_1.' }));
         continue;
       }
       const pin = findPin(resolved, c.placement.anchor_pin);
       if (!pin) {
-        issues.push(err('unknown_pin', 'schema', `元件 "${c.id}" 没有名为 "${c.placement.anchor_pin}" 的引脚`, [c.id], { suggestion: `可用引脚：${resolved.pins.map((p) => p.name).join(', ')}` }));
+        issues.push(err('unknown_pin', 'schema', `Component "${c.id}" has no pin named "${c.placement.anchor_pin}"`, [c.id], { suggestion: `Available pins: ${resolved.pins.map((p) => p.name).join(', ')}` }));
         continue;
       }
       if (pin.kind !== 'header') {
-        issues.push(err('component_not_insertable', 'placement', `元件 "${c.id}" 的引脚 "${pin.name}" 是 ${pin.kind} 端子，不能插入面包板`, [c.id], { suggestion: '把它放到板外（placement.kind = off_board），用导线连接端子。' }));
+        issues.push(err('component_not_insertable', 'placement', `Pin "${pin.name}" of component "${c.id}" is a ${pin.kind} terminal and cannot be plugged into a board`, [c.id], { suggestion: 'Place it off-board (placement.kind = off_board) and connect its terminals with wires.' }));
         continue;
       }
       const holeGlobal = toGlobal(hole.local_um, pb.transform);
@@ -213,9 +213,9 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
         const found = findHoleGlobal(p.global_um);
         if (!found) {
           issues.push(
-            err('pin_not_on_hole', 'placement', `元件 "${c.id}" 的引脚 "${p.name}" 没有落在任何面包板孔上`, [c.id], {
+            err('pin_not_on_hole', 'placement', `Pin "${p.name}" of component "${c.id}" does not land on any board hole`, [c.id], {
               endpoints: [terminalAddress(c.id, p.name)],
-              suggestion: '检查旋转方向、锚点孔和面包板位置；排针间距必须与 2.54 mm 孔阵对齐。'
+              suggestion: 'Check the rotation, anchor hole and board position; header pins must align with the 2.54 mm hole grid.'
             })
           );
           continue;
@@ -224,9 +224,9 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
         const state = holes.get(holeAddress(p.hole.board_id, p.hole.hole))!;
         if (state.status === 'occupied') {
           issues.push(
-            err('hole_conflict', 'placement', `孔 ${holeAddress(p.hole.board_id, p.hole.hole)} 同时被 ${state.component_id}.${state.pin} 和 ${c.id}.${p.name} 占用`, [state.component_id!, c.id], {
+            err('hole_conflict', 'placement', `Hole ${holeAddress(p.hole.board_id, p.hole.hole)} is occupied by both ${state.component_id}.${state.pin} and ${c.id}.${p.name}`, [state.component_id!, c.id], {
               endpoints: [holeAddress(p.hole.board_id, p.hole.hole)],
-              suggestion: '移动其中一个元件。'
+              suggestion: 'Move one of the components.'
             })
           );
         } else {
@@ -277,35 +277,35 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
       const parsed = parseAddress(ep.hole);
       const pb = parsed ? boards.get(parsed.owner) : undefined;
       if (!parsed || !pb) {
-        issues.push(err('unknown_reference', 'wire', `导线 "${w.id}" 的 ${which} 端引用了不存在的面包板：${ep.hole}`, [w.id], { endpoints: [ep.hole] }));
+        issues.push(err('unknown_reference', 'wire', `Wire "${w.id}" ${which} end references a missing board: ${ep.hole}`, [w.id], { endpoints: [ep.hole] }));
         return null;
       }
       const hole = pb.resolved.holes.get(parsed.name);
       if (!hole) {
-        issues.push(err('invalid_hole', 'wire', `导线 "${w.id}" 的 ${which} 端孔位 ${ep.hole} 不存在`, [w.id], { endpoints: [ep.hole], suggestion: '孔名形如 a1–j30 或 top_outer_1。' }));
+        issues.push(err('invalid_hole', 'wire', `Wire "${w.id}" ${which} end: hole ${ep.hole} does not exist`, [w.id], { endpoints: [ep.hole], suggestion: 'Hole names look like a1–j30 or top_outer_1.' }));
         return null;
       }
       const st = holes.get(ep.hole)!;
       const solderable = pb.def.render.style === 'perfboard';
       if (st.status === 'occupied' && !solderable) {
         issues.push(
-          err('wire_endpoint_occupied', 'wire', `导线 "${w.id}" 的 ${which} 端孔位 ${ep.hole} 已被 ${st.component_id}.${st.pin} 的引脚占用`, [w.id, st.component_id!], {
+          err('wire_endpoint_occupied', 'wire', `Wire "${w.id}" ${which} end: hole ${ep.hole} is occupied by pin ${st.component_id}.${st.pin}`, [w.id, st.component_id!], {
             endpoints: [ep.hole],
-            suggestion: '改接同一组内的空闲孔（同列 a–e 或 f–j）。'
+            suggestion: 'Use a free hole in the same group (same column, a–e or f–j).'
           })
         );
       } else if (st.status === 'blocked') {
         issues.push(
-          err('wire_endpoint_blocked', 'wire', `导线 "${w.id}" 的 ${which} 端孔位 ${ep.hole} 被元件 ${st.component_id} 的板体遮挡`, [w.id, st.component_id!], {
+          err('wire_endpoint_blocked', 'wire', `Wire "${w.id}" ${which} end: hole ${ep.hole} is covered by the body of component ${st.component_id}`, [w.id, st.component_id!], {
             endpoints: [ep.hole],
-            suggestion: '改接同一组内未被遮挡的孔。'
+            suggestion: 'Use an uncovered hole in the same group.'
           })
         );
       } else if (st.wires.length) {
         issues.push(
-          err('wire_hole_conflict', 'wire', `孔位 ${ep.hole} 已经插有导线 ${st.wires.join(', ')}，不能再插 ${w.id}`, [w.id, ...st.wires], {
+          err('wire_hole_conflict', 'wire', `Hole ${ep.hole} already has wire ${st.wires.join(', ')}; ${w.id} cannot be inserted as well`, [w.id, ...st.wires], {
             endpoints: [ep.hole],
-            suggestion: '一个孔只能插一根线；改用同组的其他空孔。'
+            suggestion: 'A hole takes only one wire; use another free hole in the same group.'
           })
         );
       }
@@ -316,19 +316,19 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
     const parsed = parseAddress(addr);
     const pc = parsed ? components.get(parsed.owner) : undefined;
     if (!parsed || !pc) {
-      issues.push(err('unknown_reference', 'wire', `导线 "${w.id}" 的 ${which} 端引用了不存在的元件：${addr}`, [w.id], { endpoints: [addr] }));
+      issues.push(err('unknown_reference', 'wire', `Wire "${w.id}" ${which} end references a missing component: ${addr}`, [w.id], { endpoints: [addr] }));
       return null;
     }
     const pin = pc.pins.find((p) => p.name === parsed.name);
     if (!pin) {
-      issues.push(err('unknown_pin', 'wire', `导线 "${w.id}" 的 ${which} 端引脚 ${addr} 不存在`, [w.id], { endpoints: [addr], suggestion: `可用引脚：${pc.pins.map((p) => p.name).join(', ')}` }));
+      issues.push(err('unknown_pin', 'wire', `Wire "${w.id}" ${which} end: pin ${addr} does not exist`, [w.id], { endpoints: [addr], suggestion: `Available pins: ${pc.pins.map((p) => p.name).join(', ')}` }));
       return null;
     }
     if (pin.hole) {
       issues.push(
-        err('wire_endpoint_inserted_pin', 'wire', `导线 "${w.id}" 直接接在已插入面包板的引脚 ${addr} 上`, [w.id, pc.instance.id], {
+        err('wire_endpoint_inserted_pin', 'wire', `Wire "${w.id}" is attached directly to pin ${addr}, which is already plugged into a board`, [w.id, pc.instance.id], {
           endpoints: [addr, holeAddress(pin.hole.board_id, pin.hole.hole)],
-          suggestion: `改接与 ${holeAddress(pin.hole.board_id, pin.hole.hole)} 同组的空闲孔。`
+          suggestion: `Use a free hole in the same group as ${holeAddress(pin.hole.board_id, pin.hole.hole)}.`
         })
       );
     }
@@ -342,7 +342,7 @@ export function buildModel(design: DesignDocument, baseCatalog: Catalog): Design
     const from = resolveEndpoint(w, w.from, 'from');
     const to = w.to ? resolveEndpoint(w, w.to, 'to') : null;
     if (!w.to) {
-      issues.push({ severity: 'warning', code: 'wire_dangling', category: 'wire', message: `导线 "${w.id}" 只有起点，没有终点（未完成草稿）`, objects: [w.id], blocking: false, suggestion: '补全终点或删除这根线。' });
+      issues.push({ severity: 'warning', code: 'wire_dangling', category: 'wire', message: `Wire "${w.id}" has a start but no end (unfinished draft)`, objects: [w.id], blocking: false, suggestion: 'Add the end point or delete this wire.' });
     }
     let waypoints: PointUm[] = w.waypoints_um;
     let points: PointUm[] = [];

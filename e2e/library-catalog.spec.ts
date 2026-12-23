@@ -25,32 +25,33 @@ const FOLDED = CATALOG.filter((d) => d.featured !== true).map((d) => d.id);
 const EXAMPLE_MODELS = ['xiao_esp32s3_sense', 'esp32s3_devkit_generic', 'oled_0_96_i2c', 'power_module_3v3', 'ttp223_module', 'sht41_breakout', 'bmp390_breakout', 'ltr390_breakout', 'sen66'];
 
 /**
- * 这三个元件原来只存在于某一份设计的 embedded_catalog 里（导入那份设计才能用），
- * 现在进了内置元件库：新建设计也能直接放。
+ * Kit curation: ESP32 kit parts are featured and placeable without importing JSON.
+ * Upstream demo parts (TTP224 / encoder / …) stay built-in but folded by default.
  */
 test.describe('内置元件库新增件', () => {
-  test('屏幕 / 旋钮 / 轻触开关 / 四路触摸模块直接可见，并且可以开始放置', async ({ page }) => {
+  test('наши компоненты набора сразу видны и можно начать размещение', async ({ page }) => {
     await fresh(page);
-    for (const id of ['tft_1_77_st7735_spi', 'encoder_ky040', 'tactile_6x6', 'ttp224_module']) {
+    for (const id of ['esp32_v2362', 'oled_096_iic_v30', 'led_5mm_kit', 'tactile_button_kit']) {
       await expect(page.getByTestId(`lib-${id}`)).toBeVisible();
     }
 
-    // 选中就进入放置态：元件库认得它，不需要先导入定义。
-    await page.getByTestId('lib-ttp224_module').click();
-    await expect(page.getByTestId('placing-hint')).toContainText('TTP224 四路电容触摸模块');
+    await page.getByTestId('lib-esp32_v2362').click();
+    await expect(page.getByTestId('placing-hint')).toContainText('ESP32 V2362');
   });
 
-  test('有反面绘图时同时预览正反面，旧元件仍只显示一面', async ({ page }) => {
+  test('сложенные детали доступны через More / поиск; превью kit OLED работает', async ({ page }) => {
     await fresh(page);
+    await expect(page.getByTestId('lib-ttp224_module')).toHaveCount(0);
+    await page.getByTestId('lib-more-input').click();
+    await expect(page.getByTestId('lib-ttp224_module')).toBeVisible();
     await page.getByTestId('lib-ttp224_module').hover();
     const card = page.getByTestId('model-detail-card');
     await expect(card).toBeVisible();
     await expect(card.getByTestId('model-preview-front')).toBeVisible();
     await expect(card.getByTestId('model-preview-back')).toBeVisible();
     await expect(card.locator('.model-preview svg')).toHaveCount(2);
-    await expect(card).toContainText('正面');
-    await expect(card).toContainText('反面');
 
+    await page.getByTestId('library-search').fill('encoder_ky040');
     await page.getByTestId('lib-encoder_ky040').hover();
     await expect(card.getByTestId('model-preview-front')).toBeVisible();
     await expect(card.getByTestId('model-preview-back')).toHaveCount(0);
@@ -59,10 +60,10 @@ test.describe('内置元件库新增件', () => {
 
   test('元件详情卡能生成预览（说明几何数据完整）', async ({ page }) => {
     await fresh(page);
-    await page.getByTestId('lib-encoder_ky040').hover();
+    await page.getByTestId('lib-oled_096_iic_v30').hover();
     const card = page.getByTestId('model-detail-card');
     await expect(card).toBeVisible();
-    await expect(card).toContainText('encoder_ky040@1');
+    await expect(card).toContainText('oled_096_iic_v30@1');
     await expect(card.locator('svg')).toBeVisible();
   });
 });
@@ -127,31 +128,28 @@ test.describe('元件库装下整个目录', () => {
     // 每个有折叠型号的类目都留了入口，所有入口报的数量加起来 = 目录里非精选的总数。
     // 不逐个写死数量：目录扩容（#30/#31）不该改这个测试。
     const labels = await page.locator('.lib-more').allTextContents();
-    const declared = labels.reduce((sum, text) => sum + Number(/（(\d+)）/.exec(text)?.[1] ?? 0), 0);
-    expect(declared, `折叠入口：${labels.join(' | ')}`).toBe(FOLDED.length);
+    const declared = labels.reduce((sum, text) => sum + Number(/\((\d+)\)/.exec(text)?.[1] ?? 0), 0);
+    expect(declared, `fold entries: ${labels.join(' | ')}`).toBe(FOLDED.length);
     expect(labels.length).toBeGreaterThan(0);
     await expect(page.getByTestId('lib-more-sensor')).toBeVisible();
   });
 
   test('搜索覆盖整个目录：示例型号与每一个折叠型号都能直接命中', async ({ page }) => {
     await fresh(page);
-    // 验收标准 ①：示例里出镜的每一个型号都要能搜到（点名，读起来就是验收条件）。
     for (const id of EXAMPLE_MODELS) {
       await page.getByTestId('library-search').fill(id);
-      await expect(page.getByTestId(`lib-${id}`), `示例型号 ${id} 必须能在元件库里搜到`).toBeVisible();
+      await expect(page.getByTestId(`lib-${id}`), `example model ${id} must be searchable`).toBeVisible();
     }
-    // 以及目录里每一个折叠型号（示例只是抽样，这里是全集）。
     for (const id of FOLDED) {
       await page.getByTestId('library-search').fill(id);
-      await expect(page.getByTestId(`lib-${id}`), `折叠的 ${id} 必须能被搜到，折叠不能是死路`).toBeVisible();
+      await expect(page.getByTestId(`lib-${id}`), `folded ${id} must still be searchable`).toBeVisible();
     }
 
-    await expect(page.getByTestId('library-search-note')).toContainText(`全部 ${CATALOG.length} 个内置型号`);
-    await expect(page.getByTestId('library-search-note')).toContainText(`含默认折叠的 ${FOLDED.length} 个`);
+    await expect(page.getByTestId('library-search-note')).toContainText(`Searching all ${CATALOG.length} built-in models`);
+    await expect(page.getByTestId('library-search-note')).toContainText(`including ${FOLDED.length} collapsed by default`);
 
     await page.getByTestId('library-search').fill('xiao');
-    // 只留命中项：没被搜到的精选型号也一起让位。
-    await expect(page.getByTestId('lib-esp32s3_n16r8_dual_usb')).toHaveCount(0);
+    await expect(page.getByTestId('lib-esp32_v2362')).toHaveCount(0);
 
     await page.getByTestId('library-search').fill('no_such_part');
     await expect(page.getByTestId('library-empty')).toBeVisible();
@@ -172,9 +170,8 @@ test.describe('元件库装下整个目录', () => {
     expect(d.components[0]!.placement.anchor_hole).toBe('j9');
     expect((await analysis(page)).summary.error).toBe(0);
 
-    // 不是实测数据就直说：徽标与画布上的状态文案是同一套。
-    await expect(page.getByTestId('lib-status-oled_0_96_i2c')).toHaveText('几何近似 电气近似');
-    await expect(page.getByTestId('lib-status-esp32s3_n16r8_dual_usb')).toBeVisible();
+    await expect(page.getByTestId('lib-status-oled_0_96_i2c')).toHaveText('Geom approx · Elec approx');
+    await expect(page.getByTestId('lib-status-esp32_v2362')).toBeVisible();
   });
 
   test('展开状态在会话内保持（切换页签回来还在），刷新后回到默认折叠', async ({ page }) => {

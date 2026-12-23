@@ -28,17 +28,17 @@ export function parseRecording(text: string): { ok: true; file: RecordingFile } 
   try {
     raw = JSON.parse(text);
   } catch (e) {
-    return { ok: false, error: `不是合法的 JSON：${(e as Error).message}` };
+    return { ok: false, error: `Not valid JSON: ${(e as Error).message}` };
   }
   // An array is `typeof 'object'` too, and telling the user its `kind` is wrong
   // would be a confusing way to say "this is the wrong shape entirely".
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: '文件内容不是一个对象' };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'The file content is not an object' };
   const file = raw as Partial<RecordingFile>;
-  if (file.kind !== FILE_KIND) return { ok: false, error: `不是录制文件（kind 应为 ${FILE_KIND}）` };
-  if (!Array.isArray(file.entries)) return { ok: false, error: '缺少 entries 数组' };
+  if (file.kind !== FILE_KIND) return { ok: false, error: `Not a recording file (kind should be ${FILE_KIND})` };
+  if (!Array.isArray(file.entries)) return { ok: false, error: 'The entries array is missing' };
   for (const [i, entry] of file.entries.entries()) {
-    if (typeof entry?.atUs !== 'number' || !Number.isFinite(entry.atUs)) return { ok: false, error: `第 ${i + 1} 条缺少 atUs` };
-    if (!entry.event?.componentId || !entry.event?.controlId) return { ok: false, error: `第 ${i + 1} 条缺少 componentId / controlId` };
+    if (typeof entry?.atUs !== 'number' || !Number.isFinite(entry.atUs)) return { ok: false, error: `Entry ${i + 1} is missing atUs` };
+    if (!entry.event?.componentId || !entry.event?.controlId) return { ok: false, error: `Entry ${i + 1} is missing componentId / controlId` };
   }
   return { ok: true, file: { kind: FILE_KIND, designHash: file.designHash ?? null, entries: file.entries } };
 }
@@ -63,32 +63,32 @@ export function RecordingPanel() {
     if (!file) return;
     const parsed = parseRecording(await file.text());
     if (!parsed.ok) {
-      useStore.getState().toast('error', `录制文件无法读取：${parsed.error}`);
+      useStore.getState().toast('error', `Cannot read the recording file: ${parsed.error}`);
       return;
     }
     if (parsed.file.designHash && parsed.file.designHash !== designHash) {
       // Not refused: a recording against an edited design is exactly what you want
       // when checking whether the edit fixed the bug. It just cannot promise a match.
-      useStore.getState().toast('info', '这份录制来自另一个版本的设计，回放结果可能与当时不同。');
+      useStore.getState().toast('info', 'This recording comes from a different version of the design; replay results may differ from the original.');
     }
     await useSimulatorStore.getState().replay(parsed.file.entries);
   };
 
   return (
     <section className="sim-section" data-testid="sim-recording">
-      <div className="sim-section-title">录制与回放</div>
+      <div className="sim-section-title">Recording and replay</div>
       <p className="muted small">
-        本次已记录 <b data-testid="sim-recording-count">{recording.length}</b> 次操作，每一次都带有它生效的虚拟时刻。回放会从头重跑并在同样的时刻送回这些操作。
+        Recorded <b data-testid="sim-recording-count">{recording.length}</b> actions this session, each with the virtual time it took effect. Replay reruns from the start and feeds these actions back at the same times.
       </p>
       <div className="row">
         <button onClick={() => void useSimulatorStore.getState().replay(recording)} disabled={!recording.length} data-testid="sim-replay">
-          回放本次
+          Replay this session
         </button>
         <button onClick={download} disabled={!recording.length} data-testid="sim-recording-export">
-          导出
+          Export
         </button>
         <button onClick={() => fileRef.current?.click()} data-testid="sim-recording-import">
-          导入并回放…
+          Import and replay…
         </button>
         <input
           ref={fileRef}
@@ -102,7 +102,7 @@ export function RecordingPanel() {
           }}
         />
       </div>
-      {status === 'idle' && recording.length > 0 && <p className="muted small">会话已结束，但录制还在，可以直接回放或导出。</p>}
+      {status === 'idle' && recording.length > 0 && <p className="muted small">The session has ended, but the recording is still here: you can replay or export it.</p>}
     </section>
   );
 }

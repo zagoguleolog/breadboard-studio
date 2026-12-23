@@ -1,0 +1,128 @@
+{
+  "kind": "component",
+  "featured": true,
+  "id": "oled_096_iic_v30",
+  "version": 1,
+  "name": "OLED 0.96 IIC V3.0",
+  "manufacturer": "unknown",
+  "model": "0.96 IIC V3.0, 4-pin I²C breakout",
+  "description": "Display from our kit. Front photo, connector at top left to right: GND, VDD, SCK, SDA. SCK here is the I²C clock (SCL), not SPI. Controller is likely SSD1306 128×64 — not yet confirmed. Header is not installed on the board.",
+  "keywords": ["OLED", "SSD1306", "I2C", "0.96", "display"],
+  "category": "display",
+  "mount": "breadboard",
+  "origin": "top_left",
+  "generator": { "type": "single_row_header", "edge": "top", "inset_um": 1270 },
+  "params_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "pin_names": {
+        "type": "array",
+        "items": { "type": "string" },
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Left to right when viewed from the front, connector at top"
+      },
+      "body_size_um": {
+        "type": "array",
+        "items": { "type": "integer" },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "mount_orientation": {
+        "type": "string",
+        "enum": ["upright", "flat"],
+        "description": "upright = pins down into the breadboard; flat = flat mount"
+      }
+    }
+  },
+  "params_default": {
+    "pin_names": ["GND", "VDD", "SCK", "SDA"],
+    "body_size_um": [27000, 27000],
+    "mount_orientation": "upright"
+  },
+  "config_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "i2c_address": {
+        "type": "integer",
+        "enum": [60, 61],
+        "description": "0x3C (60) or 0x3D (61); confirm with a bus scan"
+      }
+    }
+  },
+  "config_default": { "i2c_address": 60 },
+  "body": {
+    "size_um": [27000, 27000],
+    "height_um": 4000,
+    "standoff_um": 0,
+    "corner_radius_um": 800
+  },
+  "pins": [],
+  "pin_meta": {
+    "GND": { "role": "ground" },
+    "VDD": {
+      "role": "power_in",
+      "voltage_v": null,
+      "notes": "First check from ESP32 3V3; module datasheet not found"
+    },
+    "SCK": {
+      "role": "i2c_scl",
+      "io_voltage_v": null,
+      "direction": "in",
+      "drive": "open_drain",
+      "aliases": ["SCL"],
+      "notes": "Board marking SCK = I²C SCL"
+    },
+    "SDA": {
+      "role": "i2c_sda",
+      "io_voltage_v": null,
+      "direction": "bidir",
+      "drive": "open_drain"
+    }
+  },
+  "electrical": {
+    "supply_voltage_v": { "min": 3.3, "max": 5 },
+    "supply_current_ma": { "typical": 20, "peak": null },
+    "io_voltage_v": null,
+    "i2c": {
+      "pullups": { "state": "unknown" },
+      "address_default": 60,
+      "address_options": [60, 61],
+      "configurable": true,
+      "sda_pin": "SDA",
+      "scl_pin": "SCK",
+      "notes": "Confirm address with an I²C scan on GPIO21/22"
+    }
+  },
+  "features": [
+    {
+      "type": "display",
+      "label": "128×64 OLED",
+      "rect_um": { "x": 800, "y": 4500, "w": 25400, "h": 16000 }
+    }
+  ],
+  "render": [
+    { "t": "rect", "x": 0, "y": 0, "w": 27000, "h": 27000, "rx": 800, "fill": "#1e3a5f", "stroke": "#0f172a", "sw": 200 },
+    { "t": "rect", "x": 800, "y": 4500, "w": 25400, "h": 16000, "rx": 300, "fill": "#020617", "stroke": "#334155", "sw": 120 },
+    { "t": "rect", "x": 1600, "y": 5600, "w": 23800, "h": 13000, "fill": "#0b1220", "stroke": "#475569", "sw": 80 },
+    { "t": "text", "x": 13500, "y": 12000, "text": "0.96 OLED", "size": 1500, "fill": "#a5f3fc", "anchor": "middle" },
+    { "t": "text", "x": 13500, "y": 14500, "text": "IIC V3.0", "size": 1100, "fill": "#94a3b8", "anchor": "middle" },
+    { "t": "text", "x": 13500, "y": 24500, "text": "GND VDD SCK SDA", "size": 900, "fill": "#cbd5e1", "anchor": "middle" }
+  ],
+  "geometry_status": "approximate",
+  "electrical_status": "approximate",
+  "status_notes": "Pin order confirmed from photo (hardware/oled-096-iic.md). Controller, matrix, color, and power datasheet still missing. Body size is a typical 27×27 mm.",
+  "sources": [
+    {
+      "title": "ESP32/hardware/oled-096-iic.md",
+      "note": "Confirmed silkscreen GND VDD SCK SDA"
+    },
+    {
+      "title": "SSD1306 datasheet (assumed controller)",
+      "url": "https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf"
+    }
+  ],
+  "license": { "spdx": "MIT", "attribution": "ESP32 kit catalog for zagoguleolog/ESP32" }
+}

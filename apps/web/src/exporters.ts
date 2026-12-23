@@ -44,7 +44,7 @@ export async function exportPngFile(design: DesignDocument, opts: ExportOptions 
   try {
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error('SVG 渲染失败'));
+      img.onerror = () => reject(new Error('SVG rendering failed'));
       img.src = url;
     });
     const canvas = document.createElement('canvas');
@@ -54,7 +54,7 @@ export async function exportPngFile(design: DesignDocument, opts: ExportOptions 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG 编码失败'))), 'image/png'));
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG encoding failed'))), 'image/png'));
     download(`${fileBase(design)}.png`, blob);
     return blob;
   } finally {

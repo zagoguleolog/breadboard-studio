@@ -72,7 +72,7 @@ describe('I²C pull-ups', () => {
     const f = fixture('present');
     f.resistor('r1', 'mcu.GPIO8', 'mcu.5V');
     const result = f.results().find((r) => r.code === 'i2c_pullup_parallel');
-    expect(result?.message).toContain('不同电源节点');
+    expect(result?.message).toContain('different supply nodes');
     expect(result?.message).not.toContain('2350');
   });
   it('keeps fixed internal pulls on original pins when firmware remaps I²C', () => {

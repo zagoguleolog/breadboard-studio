@@ -76,7 +76,7 @@ export function PanelRail({ side }: { side: PanelSide }) {
     togglePanel(side);
   };
 
-  const name = side === 'left' ? '左侧面板' : '右侧面板';
+  const name = side === 'left' ? 'Left panel' : 'Right panel';
   const shortcut = side === 'left' ? '[' : ']';
   return (
     <button
@@ -90,8 +90,8 @@ export function PanelRail({ side }: { side: PanelSide }) {
       onClick={onClick}
       aria-expanded={!collapsed}
       aria-controls={`panel-${side}`}
-      aria-label={`${collapsed ? '展开' : '折叠'}${name}`}
-      title={`${collapsed ? '展开' : '折叠'}${name}（${shortcut}）；拖动可调整宽度`}
+      aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${name}`}
+      title={`${collapsed ? 'Expand' : 'Collapse'} ${name} (${shortcut}); drag to resize`}
       data-testid={`panel-rail-${side}`}
     >
       <span className="panel-rail-grip" aria-hidden="true" />

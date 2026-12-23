@@ -32,13 +32,13 @@ function TextField({ label, value, onCommit, placeholder, multiline, testId }: {
 }
 
 function optionLabel(value: JsonValue): string {
-  if (value === 'white') return '白色 (White)';
-  if (value === 'blue') return '蓝色 (Blue)';
-  if (value === 'upright') return '立式 (upright)';
-  if (value === 'flat') return '平放 (flat)';
-  if (value === 'off') return '关闭 (Off)';
-  if (value === 'red') return '红色 (Red)';
-  if (value === 'green') return '绿色 (Green)';
+  if (value === 'white') return 'White';
+  if (value === 'blue') return 'Blue';
+  if (value === 'upright') return 'Upright';
+  if (value === 'flat') return 'Flat';
+  if (value === 'off') return 'Off';
+  if (value === 'red') return 'Red';
+  if (value === 'green') return 'Green';
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
@@ -60,7 +60,7 @@ function JsonField({ label, value, onCommit, hint, options }: { label: string; v
       onCommit(JSON.parse(v) as JsonValue);
       setErr(null);
     } catch {
-      setErr('不是有效 JSON（字符串请加引号，如 "GND"）');
+      setErr('Not valid JSON (quote strings, e.g. "GND")');
     }
   };
   return (
@@ -156,7 +156,7 @@ function RgbField({ label, value, onCommit, hint }: { label: string; value: Json
             />
           </label>
         ))}
-        <input type="color" value={rgbHex(channels)} aria-label={`${label} 颜色选择器`} onChange={(e) => setHex(e.target.value)} />
+        <input type="color" value={rgbHex(channels)} aria-label={`${label} color picker`} onChange={(e) => setHex(e.target.value)} />
       </div>
       {hint && <em className="hint-text">{hint}</em>}
     </div>
@@ -170,10 +170,17 @@ function schemaProps(schema: Record<string, JsonValue> | undefined): [string, Re
 }
 
 const JOIN_SIDE_LABELS = {
-  top: '↑ 拼到上方',
-  left: '← 拼到左侧',
-  right: '拼到右侧 →',
-  bottom: '↓ 拼到下方'
+  top: '↑ Attach above',
+  left: '← Attach left',
+  right: 'Attach right →',
+  bottom: '↓ Attach below'
+} as const;
+
+const JOINED_SIDE_PHRASES = {
+  top: 'above',
+  left: 'to the left of',
+  right: 'to the right of',
+  bottom: 'below'
 } as const;
 
 function BoardJoinControls({ boardId }: { boardId: string }) {
@@ -209,25 +216,25 @@ function BoardJoinControls({ boardId }: { boardId: string }) {
     const target = model.boards.get(targetId);
     if (!selected || !target) return;
     const position = attachBoardPosition(target, selected.def, selected.transform.rotation, side, Math.round(gapMm * 1000), gridAlign);
-    const result = useStore.getState().apply([{ op: 'move_board', id: boardId, position_um: position }], '拼接面包板');
-    if (result.ok) useStore.getState().toast('success', `${boardId} 已${JOIN_SIDE_LABELS[side].replace(/[↑←→↓]/g, '').trim()} ${targetId}`);
+    const result = useStore.getState().apply([{ op: 'move_board', id: boardId, position_um: position }], 'Join breadboards');
+    if (result.ok) useStore.getState().toast('success', `${boardId} attached ${JOINED_SIDE_PHRASES[side]} ${targetId}`);
   };
 
   return (
     <section className="board-join-card" data-testid="board-join-panel">
-      <div className="board-join-title">面包板拼接</div>
-      {currentJoin && <p className="join-status">已拼接：{boardId} 位于 {currentJoin.target} 的{JOIN_SIDE_LABELS[currentJoin.side].replace(/.*拼到/, '').replace(/[↑←→↓]/g, '')}</p>}
+      <div className="board-join-title">Breadboard joining</div>
+      {currentJoin && <p className="join-status">Joined: {boardId} is {JOINED_SIDE_PHRASES[currentJoin.side]} {currentJoin.target}</p>}
       {others.length ? (
         <>
           <label className="field">
-            <span>基准面包板</span>
+            <span>Base breadboard</span>
             <select value={targetId} onChange={(e) => setTargetId(e.target.value)} data-testid="board-join-target">
               {others.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.id} · {model.boards.get(candidate.id)?.def.name ?? candidate.model}</option>)}
             </select>
           </label>
           <div className="row board-join-options">
-            <label className="field"><span>机械间距 (mm)</span><input type="number" min={0} step={0.1} value={gapMm} onChange={(e) => setGapMm(Math.max(0, Number(e.target.value) || 0))} data-testid="board-join-gap" /></label>
-            <label className="toggle"><input type="checkbox" checked={gridAlign} onChange={(e) => setGridAlign(e.target.checked)} data-testid="board-join-grid" />孔阵对齐</label>
+            <label className="field"><span>Mechanical gap (mm)</span><input type="number" min={0} step={0.1} value={gapMm} onChange={(e) => setGapMm(Math.max(0, Number(e.target.value) || 0))} data-testid="board-join-gap" /></label>
+            <label className="toggle"><input type="checkbox" checked={gridAlign} onChange={(e) => setGridAlign(e.target.checked)} data-testid="board-join-grid" />Align hole grid</label>
           </div>
           <div className="board-join-actions">
             {(Object.keys(JOIN_SIDE_LABELS) as (keyof typeof JOIN_SIDE_LABELS)[]).map((side) => (
@@ -236,9 +243,9 @@ function BoardJoinControls({ boardId }: { boardId: string }) {
           </div>
         </>
       ) : (
-        <p className="muted">请先从左侧元件库再添加一块面包板。</p>
+        <p className="muted">Add another breadboard from the Parts library on the left first.</p>
       )}
-      <p className="muted">也可以直接拖动到另一块板边缘自动吸附。机械拼接不会自动导通两块板的电源轨，需要跳线连接。</p>
+      <p className="muted">You can also drag a board to another board’s edge to snap it. Mechanical joining does not connect the power rails electrically; use jumper wires.</p>
     </section>
   );
 }
@@ -269,7 +276,7 @@ function AutoWireSelection({ ids }: { ids: string[] }) {
 
   const run = () => {
     if (!host || !peripherals.length) return;
-    const result = st.apply([{ op: 'auto_wire', host, components: peripherals, options: { route, optimize: globalOpt ? 'global' : 'greedy' } }], '自动排线');
+    const result = st.apply([{ op: 'auto_wire', host, components: peripherals, options: { route, optimize: globalOpt ? 'global' : 'greedy' } }], 'Auto-wire');
     if (!result.ok) return;
     const plan = result.reports.find((r) => r.op === 'auto_wire')?.plan;
     if (!plan) return;
@@ -278,44 +285,44 @@ function AutoWireSelection({ ids }: { ids: string[] }) {
     const dupont = all.length - flat;
     const errors = result.results.filter((r) => r.severity === 'error').length;
     const details = [
-      ...plan.config_changes.map((c) => `已改配置 ${c.id}：${c.reason}（待审核）`),
-      ...plan.unresolved.map((u) => `未连接 ${u.component}.${u.pin}：${u.reason}`),
-      ...plan.skipped.filter((k) => k.code !== 'already_connected' && k.code !== 'pin_nc' && k.code !== 'board_ignored').map((k) => `跳过 ${k.component}${k.pin ? `.${k.pin}` : ''}：${k.reason}`),
-      ...(errors ? [`校验发现 ${errors} 个错误（如 I²C 地址冲突），请查看底部校验面板`] : [])
+      ...plan.config_changes.map((c) => `Config changed for ${c.id}: ${c.reason} (needs review)`),
+      ...plan.unresolved.map((u) => `Not connected ${u.component}.${u.pin}: ${u.reason}`),
+      ...plan.skipped.filter((k) => k.code !== 'already_connected' && k.code !== 'pin_nc' && k.code !== 'board_ignored').map((k) => `Skipped ${k.component}${k.pin ? `.${k.pin}` : ''}: ${k.reason}`),
+      ...(errors ? [`Validation found ${errors} errors (e.g. I²C address conflicts); see the validation panel at the bottom`] : [])
     ].slice(0, 8);
-    const kinds = [flat ? `${flat} 根硬质跳线` : '', dupont ? `${dupont} 根杜邦线` : ''].filter(Boolean).join('、');
+    const kinds = [flat ? `${flat} rigid jumpers` : '', dupont ? `${dupont} Dupont wires` : ''].filter(Boolean).join(', ');
     const o = plan.optimization;
     const mm = (um: number) => `${(um / 1000).toFixed(0)} mm`;
     const gain = o.global_objective_um === null ? 0 : o.greedy_objective_um - o.global_objective_um;
-    const optText = o.global_objective_um === null ? `贪心规划，目标值 ${mm(o.objective_um)}` : `全局优化 ${o.elapsed_ms} ms：目标值 ${mm(o.objective_um)}${gain > 0 ? `（比贪心少 ${((gain / Math.max(o.greedy_objective_um, 1)) * 100).toFixed(1)}%）` : '（与贪心相同）'}${o.exhaustive ? '，已穷举' : ''}`;
-    const busText = plan.i2c_buses.length > 1 ? `，I²C 用了 ${plan.i2c_buses.length} 条总线` : '';
-    st.toast(plan.unresolved.length || errors ? 'info' : 'success', `自动排线完成：新增 ${kinds || '0 根导线'}${plan.bridges.length ? `（含 ${plan.bridges.length} 根电源轨馈线/桥线）` : ''}${busText}${plan.unresolved.length ? `，${plan.unresolved.length} 个引脚未连接` : ''}。${optText}`, details);
+    const optText = o.global_objective_um === null ? `Greedy plan, objective ${mm(o.objective_um)}` : `Global optimization ${o.elapsed_ms} ms: objective ${mm(o.objective_um)}${gain > 0 ? ` (${((gain / Math.max(o.greedy_objective_um, 1)) * 100).toFixed(1)}% less than greedy)` : ' (same as greedy)'}${o.exhaustive ? ', exhaustive' : ''}`;
+    const busText = plan.i2c_buses.length > 1 ? `, I²C uses ${plan.i2c_buses.length} buses` : '';
+    st.toast(plan.unresolved.length || errors ? 'info' : 'success', `Auto-wiring done: added ${kinds || '0 wires'}${plan.bridges.length ? ` (including ${plan.bridges.length} power-rail feeder/bridge wires)` : ''}${busText}${plan.unresolved.length ? `, ${plan.unresolved.length} pins not connected` : ''}. ${optText}`, details);
   };
 
   return (
     <section className="autowire-card" data-testid="autowire-panel">
-      <div className="autowire-title">自动排线</div>
-      <p className="muted">选择主控/电源主板后，按引脚角色连接其余已选元件；电源、GND、I²C 与 GPIO 会自动分配。</p>
+      <div className="autowire-title">Auto-wire</div>
+      <p className="muted">Choose the MCU/power board, then the other selected components are connected by pin role; power, GND, I²C and GPIO are assigned automatically.</p>
       <label className="field">
-        <span>主板（连接中心）</span>
+        <span>Host board (connection hub)</span>
         <select value={host} onChange={(e) => setHost(e.target.value)} data-testid="autowire-host">
           {rankedHosts.map((id) => <option key={id} value={id}>{id} · {model.components.get(id)?.def.name ?? id}</option>)}
         </select>
       </label>
       <label className="field">
-        <span>线材与路径</span>
+        <span>Wire type and routing</span>
         <select value={route} onChange={(e) => setRoute(e.target.value as 'auto' | WireRoute)} data-testid="autowire-route">
-          <option value="auto">自动（短线用硬质跳线，跨板/线缆/长线用杜邦线）</option>
-          <option value="flat">全部硬质跳线（贴板走线，不共用路径）</option>
-          <option value="elevated">全部杜邦线（直线跨越，允许交叉）</option>
+          <option value="auto">Auto (rigid jumpers for short runs; Dupont wires across boards, to cables and for long runs)</option>
+          <option value="flat">All rigid jumpers (flush to the board, no shared paths)</option>
+          <option value="elevated">All Dupont wires (straight across, crossing allowed)</option>
         </select>
       </label>
-      <label className="toggle"><input type="checkbox" checked={globalOpt} onChange={(e) => setGlobalOpt(e.target.checked)} data-testid="autowire-global" />全局优化（穷举网络拓扑与电源轨组合，结果不劣于逐引脚贪心）</label>
-      <p className="muted">I²C 地址相同的器件不会被接到同一条总线：主板有空闲控制器时启用第二条总线，否则改用模块的另一个地址选项；这类改动都会列为待审核，因为固件和跳线要跟着改。</p>
-      <p className="muted">电源和 GND 优先走电源轨（先馈线到最近的轨，再按需跨段/跨板桥接）；I²C 沿元件依次串接；信号线分配空闲 GPIO。结果按引脚角色生成，不是电气仿真。</p>
-      <p className="muted">待连接：{peripherals.length ? peripherals.join('、') : '请再选择至少一个元件'}</p>
-      {ignored.length > 0 && <p className="muted">面包板或导线不会参与：{ignored.join('、')}</p>}
-      <button className="primary" disabled={!host || !peripherals.length} onClick={run} data-testid="autowire-run">自动排线</button>
+      <label className="toggle"><input type="checkbox" checked={globalOpt} onChange={(e) => setGlobalOpt(e.target.checked)} data-testid="autowire-global" />Global optimization (exhaustively searches net topology and power-rail combinations; never worse than per-pin greedy)</label>
+      <p className="muted">Devices with the same I²C address are not put on one bus: if the host has a free controller a second bus is enabled, otherwise the module’s other address option is used. Such changes are listed for review because firmware and jumpers must follow.</p>
+      <p className="muted">Power and GND use the rails first (feed the nearest rail, then bridge across segments/boards as needed); I²C daisy-chains along the components; signal lines get free GPIOs. Results are generated from pin roles, not electrical simulation.</p>
+      <p className="muted">To be connected: {peripherals.length ? peripherals.join(', ') : 'select at least one more component'}</p>
+      {ignored.length > 0 && <p className="muted">Breadboards or wires are not included: {ignored.join(', ')}</p>}
+      <button className="primary" disabled={!host || !peripherals.length} onClick={run} data-testid="autowire-run">Auto-wire</button>
     </section>
   );
 }
@@ -329,7 +336,7 @@ export function Properties() {
   const a = analysisOf(design);
   const model = a.model;
   const apply = (ops: Op[], label: string) => st.apply(ops, label);
-  const setProp = (id: string, path: string, value: JsonValue) => apply([{ op: 'update_property', id, path, value }], '修改属性');
+  const setProp = (id: string, path: string, value: JsonValue) => apply([{ op: 'update_property', id, path, value }], 'Edit property');
 
   if (selectedHole) {
     const group = groupHoles(model, selectedHole);
@@ -338,15 +345,15 @@ export function Properties() {
     const state = model.holes.get(selectedHole);
     return (
       <div className="props" data-testid="props-hole">
-        <div className="panel-title">孔 {selectedHole}</div>
-        <p>状态：{state?.status === 'free' ? '空闲' : state?.status === 'occupied' ? `被 ${state.component_id}.${state.pin} 占用` : `被 ${state?.component_id} 板体遮挡`}{state?.wires.length ? `；导线 ${state.wires.join(', ')}` : ''}</p>
-        <p>板内导通组（{group.length} 孔）：{group.map((h) => h.split('.')[1]).join(' ')}</p>
+        <div className="panel-title">Hole {selectedHole}</div>
+        <p>Status: {state?.status === 'free' ? 'free' : state?.status === 'occupied' ? `occupied by ${state.component_id}.${state.pin}` : `covered by the body of ${state?.component_id}`}{state?.wires.length ? `; wires ${state.wires.join(', ')}` : ''}</p>
+        <p>On-board conduction group ({group.length} holes): {group.map((h) => h.split('.')[1]).join(' ')}</p>
         <p>
-          实际网络：{net ? <b>{net.name}</b> : '（未接线）'}，共 {set.holes.length} 孔、{set.pins.length} 引脚
-          {set.pins.length > 0 && <span className="muted">：{set.pins.join('、')}</span>}
+          Actual net: {net ? <b>{net.name}</b> : '(not wired)'}, {set.holes.length} holes, {set.pins.length} pins
+          {set.pins.length > 0 && <span className="muted">: {set.pins.join(', ')}</span>}
         </p>
         <button onClick={() => { st.setTool('wire'); st.setWireDraft({ from: { hole: selectedHole } }); }} disabled={state?.status !== 'free' || !!state?.wires.length}>
-          从此孔开始接线
+          Start wire from this hole
         </button>
       </div>
     );
@@ -355,14 +362,14 @@ export function Properties() {
   if (selectedIds.length > 1) {
     return (
       <div className="props">
-        <div className="panel-title">已选 {selectedIds.length} 个对象</div>
-        <p className="muted">{selectedIds.join('、')}</p>
+        <div className="panel-title">Selected {selectedIds.length} objects</div>
+        <p className="muted">{selectedIds.join(', ')}</p>
         <AutoWireSelection ids={selectedIds} />
         <div className="row">
-          <button onClick={st.rotateSelection}>旋转 90°</button>
-          <button onClick={st.duplicateSelection}>复制</button>
-          <button onClick={st.toggleLockSelection}>锁定/解锁</button>
-          <button className="danger" onClick={st.deleteSelection}>删除</button>
+          <button onClick={st.rotateSelection}>Rotate 90°</button>
+          <button onClick={st.duplicateSelection}>Duplicate</button>
+          <button onClick={st.toggleLockSelection}>Lock/unlock</button>
+          <button className="danger" onClick={st.deleteSelection}>Delete</button>
         </div>
       </div>
     );
@@ -377,31 +384,31 @@ export function Properties() {
     const pb = model.boards.get(board.id);
     return (
       <div className="props" data-testid="props-board">
-        <div className="panel-title">板件 {board.id}</div>
+        <div className="panel-title">Board {board.id}</div>
         <p className="muted">{pb?.def.name} · {board.model}</p>
-        <TextField label="名称" value={board.name ?? ''} onCommit={(v) => setProp(board.id, 'name', v)} testId="prop-name" />
+        <TextField label="Name" value={board.name ?? ''} onCommit={(v) => setProp(board.id, 'name', v)} testId="prop-name" />
         <div className="row">
-          <label className="field"><span>X (mm)</span><input type="number" step={0.01} value={umToMm(board.position_um[0])} onChange={(e) => apply([{ op: 'move_board', id: board.id, position_um: [Math.round(Number(e.target.value) * 1000), board.position_um[1]] }], '移动')} /></label>
-          <label className="field"><span>Y (mm)</span><input type="number" step={0.01} value={umToMm(board.position_um[1])} onChange={(e) => apply([{ op: 'move_board', id: board.id, position_um: [board.position_um[0], Math.round(Number(e.target.value) * 1000)] }], '移动')} /></label>
-          <label className="field"><span>旋转</span>
-            <select value={board.rotation_deg} onChange={(e) => apply([{ op: 'rotate_board', id: board.id, rotation_deg: Number(e.target.value) as 0 }], '旋转')}>
+          <label className="field"><span>X (mm)</span><input type="number" step={0.01} value={umToMm(board.position_um[0])} onChange={(e) => apply([{ op: 'move_board', id: board.id, position_um: [Math.round(Number(e.target.value) * 1000), board.position_um[1]] }], 'Move')} /></label>
+          <label className="field"><span>Y (mm)</span><input type="number" step={0.01} value={umToMm(board.position_um[1])} onChange={(e) => apply([{ op: 'move_board', id: board.id, position_um: [board.position_um[0], Math.round(Number(e.target.value) * 1000)] }], 'Move')} /></label>
+          <label className="field"><span>Rotation</span>
+            <select value={board.rotation_deg} onChange={(e) => apply([{ op: 'rotate_board', id: board.id, rotation_deg: Number(e.target.value) as 0 }], 'Rotate')}>
               {[0, 90, 180, 270].map((r) => <option key={r} value={r}>{r}°</option>)}
             </select>
           </label>
         </div>
-        <label className="toggle"><input type="checkbox" checked={!!board.locked} onChange={(e) => setProp(board.id, 'locked', e.target.checked)} data-testid="prop-board-locked" />锁定</label>
+        <label className="toggle"><input type="checkbox" checked={!!board.locked} onChange={(e) => setProp(board.id, 'locked', e.target.checked)} data-testid="prop-board-locked" />Locked</label>
         {/* R2.6：单块洞洞板翻面（面包板不参与，R2.2）*/}
         {pb?.def.render.style === 'perfboard' && (
-          <button onClick={() => canvasApi()?.toggleSolderSide?.(board.id)} title="只翻这一块板（视图态，不写入设计文件）" data-testid="flip-board">
-            翻面：元件面 ↔ 焊接面
+          <button onClick={() => canvasApi()?.toggleSolderSide?.(board.id)} title="Flip only this board (view state, not written to the design file)" data-testid="flip-board">
+            Flip: component side ↔ solder side
           </button>
         )}
-        <TextField label="备注" value={board.notes ?? ''} onCommit={(v) => setProp(board.id, 'notes', v)} multiline />
+        <TextField label="Notes" value={board.notes ?? ''} onCommit={(v) => setProp(board.id, 'notes', v)} multiline />
         {pb && <p className="muted">{pb.def.status_notes}</p>}
         <BoardJoinControls boardId={board.id} />
         <div className="row">
-          <button onClick={st.duplicateSelection}>复制</button>
-          <button className="danger" onClick={st.deleteSelection}>删除（含其上元件与导线）</button>
+          <button onClick={st.duplicateSelection}>Duplicate</button>
+          <button className="danger" onClick={st.deleteSelection}>Delete (including its components and wires)</button>
         </div>
       </div>
     );
@@ -414,40 +421,40 @@ export function Properties() {
     const config = pc?.resolved.config ?? {};
     return (
       <div className="props" data-testid="props-component">
-        <div className="panel-title">元件 {comp.id}</div>
+        <div className="panel-title">Component {comp.id}</div>
         <p className="muted">{def?.name} · {comp.model}</p>
-        <TextField label="名称" value={comp.name ?? ''} onCommit={(v) => setProp(comp.id, 'name', v)} testId="prop-name" />
+        <TextField label="Name" value={comp.name ?? ''} onCommit={(v) => setProp(comp.id, 'name', v)} testId="prop-name" />
         <div className="row">
-          <label className="field"><span>放置</span>
-            <span className="static">{comp.placement.kind === 'board' ? `${comp.placement.board_id}.${comp.placement.anchor_hole}（锚点 ${comp.placement.anchor_pin}）` : `板外 (${umToMm(comp.placement.position_um[0])}, ${umToMm(comp.placement.position_um[1])}) mm`}</span>
+          <label className="field"><span>Placement</span>
+            <span className="static">{comp.placement.kind === 'board' ? `${comp.placement.board_id}.${comp.placement.anchor_hole} (anchor ${comp.placement.anchor_pin})` : `Off-board (${umToMm(comp.placement.position_um[0])}, ${umToMm(comp.placement.position_um[1])}) mm`}</span>
           </label>
-          <label className="field"><span>旋转</span>
-            <select value={comp.placement.rotation_deg} onChange={(e) => apply([{ op: 'rotate_component', id: comp.id, rotation_deg: Number(e.target.value) as 0 }], '旋转')} data-testid="prop-rotation">
+          <label className="field"><span>Rotation</span>
+            <select value={comp.placement.rotation_deg} onChange={(e) => apply([{ op: 'rotate_component', id: comp.id, rotation_deg: Number(e.target.value) as 0 }], 'Rotate')} data-testid="prop-rotation">
               {[0, 90, 180, 270].map((r) => <option key={r} value={r}>{r}°</option>)}
             </select>
           </label>
         </div>
         {comp.placement.kind === 'board' && (
           <div className="row">
-            <label className="field"><span>锚点孔</span>
-              <input defaultValue={comp.placement.anchor_hole} key={comp.placement.anchor_hole} onBlur={(e) => e.target.value !== (comp.placement as { anchor_hole: string }).anchor_hole && apply([{ op: 'move_component', id: comp.id, placement: { ...comp.placement, anchor_hole: e.target.value } as never }], '移动')} data-testid="prop-anchor-hole" />
+            <label className="field"><span>Anchor hole</span>
+              <input defaultValue={comp.placement.anchor_hole} key={comp.placement.anchor_hole} onBlur={(e) => e.target.value !== (comp.placement as { anchor_hole: string }).anchor_hole && apply([{ op: 'move_component', id: comp.id, placement: { ...comp.placement, anchor_hole: e.target.value } as never }], 'Move')} data-testid="prop-anchor-hole" />
             </label>
-            <label className="field"><span>锚点引脚</span>
-              <select value={comp.placement.anchor_pin} onChange={(e) => apply([{ op: 'move_component', id: comp.id, placement: { ...comp.placement, anchor_pin: e.target.value } as never }], '移动')}>
+            <label className="field"><span>Anchor pin</span>
+              <select value={comp.placement.anchor_pin} onChange={(e) => apply([{ op: 'move_component', id: comp.id, placement: { ...comp.placement, anchor_pin: e.target.value } as never }], 'Move')}>
                 {pc?.pins.filter((p) => p.kind === 'header').map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
               </select>
             </label>
           </div>
         )}
-        <label className="toggle"><input type="checkbox" checked={!!comp.locked} onChange={(e) => setProp(comp.id, 'locked', e.target.checked)} data-testid="prop-locked" />锁定</label>
+        <label className="toggle"><input type="checkbox" checked={!!comp.locked} onChange={(e) => setProp(comp.id, 'locked', e.target.checked)} data-testid="prop-locked" />Locked</label>
         <div className="row">
-          <button onClick={() => setArtworkFor(comp.model)} data-testid="prop-edit-artwork">编辑外观绘图…</button>
-          {design.embedded_catalog?.components?.some((d) => `${d.id}@${d.version}` === comp.model) && <span className="muted">本项目使用自定义绘图</span>}
+          <button onClick={() => setArtworkFor(comp.model)} data-testid="prop-edit-artwork">Edit appearance drawing…</button>
+          {design.embedded_catalog?.components?.some((d) => `${d.id}@${d.version}` === comp.model) && <span className="muted">This project uses a custom drawing</span>}
         </div>
         {artworkFor && <ArtworkEditor modelRef={artworkFor} onClose={() => setArtworkFor(null)} />}
         {def && schemaProps(def.params_schema).length > 0 && (
           <details open>
-            <summary>参数（外形/针序/状态）</summary>
+            <summary>Parameters (size/pinout/status)</summary>
             {schemaProps(def.params_schema).map(([k, sch]) => (
               sch.type === 'boolean'
                 ? <BoolField key={k} label={typeof sch.title === 'string' ? sch.title : k} value={params[k]} hint={typeof sch.description === 'string' ? sch.description : undefined} onCommit={(v) => setProp(comp.id, `params.${k}`, v)} />
@@ -457,7 +464,7 @@ export function Properties() {
         )}
         {def && schemaProps(def.config_schema).length > 0 && (
           <details open>
-            <summary>配置（电气/显示）</summary>
+            <summary>Configuration (electrical/display)</summary>
             {schemaProps(def.config_schema).map(([k, sch]) => (
               sch.type === 'boolean' ? (
                 <BoolField key={k} label={typeof sch.title === 'string' ? sch.title : k} value={config[k]} hint={typeof sch.description === 'string' ? sch.description : undefined} onCommit={(v) => setProp(comp.id, `config.${k}`, v)} />
@@ -471,7 +478,7 @@ export function Properties() {
         )}
         {pc && (
           <details open>
-            <summary>引脚 → 孔位（{pc.pins.length}）</summary>
+            <summary>Pins → holes ({pc.pins.length})</summary>
             <table className="pins">
               <tbody>
                 {pc.pins.map((p) => {
@@ -482,27 +489,27 @@ export function Properties() {
                     <tr key={p.name}>
                       <td><code>{p.name}</code></td>
                       <td className="muted">{p.meta.role}</td>
-                      <td>{holeAddr ? holeAddr.split('.')[1] : pc.onBoard ? <span className="error">脱格</span> : '端子'}</td>
-                      <td className="muted">{holeAddr ? (acc.length ? `可引出 ${acc.map((h) => h.split('.')[1]).join(' ')}` : '无外露孔') : ''}</td>
+                      <td>{holeAddr ? holeAddr.split('.')[1] : pc.onBoard ? <span className="error">Off-grid</span> : 'Terminal'}</td>
+                      <td className="muted">{holeAddr ? (acc.length ? `Free holes: ${acc.map((h) => h.split('.')[1]).join(' ')}` : 'No exposed holes') : ''}</td>
                       <td>{net ? <span className="net">{net.name}</span> : ''}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-            {pc.blockedHoles.length > 0 && <p className="muted">板体遮挡 {pc.blockedHoles.length} 孔。</p>}
+            {pc.blockedHoles.length > 0 && <p className="muted">Body covers {pc.blockedHoles.length} holes.</p>}
           </details>
         )}
-        <TextField label="备注" value={comp.notes ?? ''} onCommit={(v) => setProp(comp.id, 'notes', v)} multiline />
+        <TextField label="Notes" value={comp.notes ?? ''} onCommit={(v) => setProp(comp.id, 'notes', v)} multiline />
         {def?.sources.length ? (
           <p className="muted">
-            资料：{def.sources.map((s, i) => (s.url ? <a key={i} href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : <span key={i}>{s.title}</span>))}
+            Sources: {def.sources.map((s, i) => (s.url ? <a key={i} href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : <span key={i}>{s.title}</span>))}
           </p>
         ) : null}
         <div className="row">
-          <button onClick={st.rotateSelection}>旋转 90° (R)</button>
-          <button onClick={st.duplicateSelection}>复制</button>
-          <button className="danger" onClick={st.deleteSelection}>删除</button>
+          <button onClick={st.rotateSelection}>Rotate 90° (R)</button>
+          <button onClick={st.duplicateSelection}>Duplicate</button>
+          <button className="danger" onClick={st.deleteSelection}>Delete</button>
         </div>
       </div>
     );
@@ -514,40 +521,40 @@ export function Properties() {
     const setEndpoint = (which: 'from' | 'to', text: string) => {
       const t = text.trim();
       if (!t) {
-        if (which === 'to') apply([{ op: 'update_wire', id: wire.id, patch: { to: null } }], '修改端点');
+        if (which === 'to') apply([{ op: 'update_wire', id: wire.id, patch: { to: null } }], 'Edit endpoint');
         return;
       }
       const parsed = t.split('.');
       const owner = parsed[0] ?? '';
       const ep: WireEndpoint = design.boards.some((b) => b.id === owner) ? { hole: t } : { terminal: t };
-      apply([{ op: 'update_wire', id: wire.id, patch: { [which]: ep } }], '修改端点');
+      apply([{ op: 'update_wire', id: wire.id, patch: { [which]: ep } }], 'Edit endpoint');
     };
     return (
       <div className="props" data-testid="props-wire">
-        <div className="panel-title">导线 {wire.id}</div>
-        <TextField label="名称" value={wire.name ?? ''} onCommit={(v) => setProp(wire.id, 'name', v)} testId="prop-name" />
+        <div className="panel-title">Wire {wire.id}</div>
+        <TextField label="Name" value={wire.name ?? ''} onCommit={(v) => setProp(wire.id, 'name', v)} testId="prop-name" />
         <div className="row">
-          <div className="field"><span>颜色</span>
+          <div className="field"><span>Color</span>
             <WireColorPicker value={wire.color} onChange={(c) => setProp(wire.id, 'color', c)} testId="prop-color" />
           </div>
-          <label className="field"><span>走线</span>
+          <label className="field"><span>Routing</span>
             <select value={wire.route} onChange={(e) => setProp(wire.id, 'route', e.target.value)}>
-              <option value="flat">硬质跳线（路径不重叠）</option>
-              <option value="elevated">杜邦线（允许重叠/跨越）</option>
+              <option value="flat">Rigid jumper (paths do not overlap)</option>
+              <option value="elevated">Dupont wire (may overlap/cross)</option>
             </select>
           </label>
         </div>
-        <TextField label="起点（board.hole 或 comp.pin）" value={epText(wire.from)} onCommit={(v) => setEndpoint('from', v)} testId="prop-from" />
-        <TextField label="终点" value={epText(wire.to)} onCommit={(v) => setEndpoint('to', v)} placeholder="留空 = 悬空草稿" testId="prop-to" />
+        <TextField label="Start (board.hole or comp.pin)" value={epText(wire.from)} onCommit={(v) => setEndpoint('from', v)} testId="prop-from" />
+        <TextField label="End" value={epText(wire.to)} onCommit={(v) => setEndpoint('to', v)} placeholder="Leave empty = dangling draft" testId="prop-to" />
         <p className="muted">
-          估算长度 {rw ? (rw.length_um / 1000).toFixed(1) : '?'} mm（折线长度，不含插入深度、弯折与连接器余量）· 路径 {wire.path_mode === 'auto' ? '自动' : `手动（${wire.waypoints_um.length} 个拐点）`}
-          {wire.path_mode === 'manual' && <button onClick={() => apply([{ op: 'update_wire', id: wire.id, patch: { path_mode: 'auto', waypoints_um: [] } }], '重置路径')}>重置为自动</button>}
+          Estimated length {rw ? (rw.length_um / 1000).toFixed(1) : '?'} mm (polyline length; excludes insertion depth, bends and connector slack) · path {wire.path_mode === 'auto' ? 'auto' : `manual (${wire.waypoints_um.length} waypoints)`}
+          {wire.path_mode === 'manual' && <button onClick={() => apply([{ op: 'update_wire', id: wire.id, patch: { path_mode: 'auto', waypoints_um: [] } }], 'Reset path')}>Reset to auto</button>}
         </p>
-        <p className="muted">双击线段添加拐点，拖动拐点调整，双击拐点删除。</p>
-        <label className="toggle"><input type="checkbox" checked={!!wire.locked} onChange={(e) => setProp(wire.id, 'locked', e.target.checked)} />锁定</label>
-        <TextField label="备注" value={wire.notes ?? ''} onCommit={(v) => setProp(wire.id, 'notes', v)} multiline />
+        <p className="muted">Double-click a segment to add a waypoint, drag a waypoint to adjust, double-click a waypoint to delete it.</p>
+        <label className="toggle"><input type="checkbox" checked={!!wire.locked} onChange={(e) => setProp(wire.id, 'locked', e.target.checked)} />Locked</label>
+        <TextField label="Notes" value={wire.notes ?? ''} onCommit={(v) => setProp(wire.id, 'notes', v)} multiline />
         <div className="row">
-          <button className="danger" onClick={st.deleteSelection}>删除</button>
+          <button className="danger" onClick={st.deleteSelection}>Delete</button>
         </div>
       </div>
     );
@@ -556,36 +563,36 @@ export function Properties() {
   // Nothing selected: project + net intents + constraints
   return (
     <div className="props" data-testid="props-project">
-      <div className="panel-title">项目</div>
-      <TextField label="名称" value={design.metadata.name} onCommit={(v) => apply([{ op: 'set_metadata', patch: { name: v } }], '重命名')} testId="prop-project-name" />
-      <TextField label="说明" value={design.metadata.description ?? ''} onCommit={(v) => apply([{ op: 'set_metadata', patch: { description: v } }], '修改说明')} multiline />
-      <p className="muted">revision {design.metadata.revision} · schema {design.schema_version} · 目录 {Object.entries(design.catalog_versions).map(([k, v]) => `${k}@${v}`).join(', ')}</p>
+      <div className="panel-title">Project</div>
+      <TextField label="Name" value={design.metadata.name} onCommit={(v) => apply([{ op: 'set_metadata', patch: { name: v } }], 'Rename')} testId="prop-project-name" />
+      <TextField label="Description" value={design.metadata.description ?? ''} onCommit={(v) => apply([{ op: 'set_metadata', patch: { description: v } }], 'Edit description')} multiline />
+      <p className="muted">revision {design.metadata.revision} · schema {design.schema_version} · catalog {Object.entries(design.catalog_versions).map(([k, v]) => `${k}@${v}`).join(', ')}</p>
       <details open>
-        <summary>网络意图（{design.net_intents.length}）</summary>
-        <p className="muted">声明希望相连的端点；引擎只检查，不会自动生成导线。</p>
+        <summary>Net intents ({design.net_intents.length})</summary>
+        <p className="muted">Declare endpoints that should be connected; the engine only checks them and never creates wires.</p>
         {design.net_intents.map((n) => (
           <div key={n.id} className="intent">
-            <TextField label={`${n.id} 名称`} value={n.name} onCommit={(v) => apply([{ op: 'update_net_intent', id: n.id, patch: { name: v } }], '修改网络')} />
-            <TextField label="端点（逗号分隔）" value={n.endpoints.join(', ')} onCommit={(v) => apply([{ op: 'update_net_intent', id: n.id, patch: { endpoints: v.split(/[,\s]+/).filter(Boolean) } }], '修改网络')} />
-            <button className="danger small" onClick={() => apply([{ op: 'remove_net_intent', id: n.id }], '删除网络')}>删除</button>
+            <TextField label={`${n.id} name`} value={n.name} onCommit={(v) => apply([{ op: 'update_net_intent', id: n.id, patch: { name: v } }], 'Edit net')} />
+            <TextField label="Endpoints (comma-separated)" value={n.endpoints.join(', ')} onCommit={(v) => apply([{ op: 'update_net_intent', id: n.id, patch: { endpoints: v.split(/[,\s]+/).filter(Boolean) } }], 'Edit net')} />
+            <button className="danger small" onClick={() => apply([{ op: 'remove_net_intent', id: n.id }], 'Delete net')}>Delete</button>
           </div>
         ))}
         <button onClick={() => {
           let n = 1;
           while (design.net_intents.some((x) => x.id === `net_${n}`)) n++;
-          apply([{ op: 'add_net_intent', net_intent: { id: `net_${n}`, name: `NET${n}`, endpoints: [] } }], '添加网络');
-        }} data-testid="add-intent">＋ 网络意图</button>
+          apply([{ op: 'add_net_intent', net_intent: { id: `net_${n}`, name: `NET${n}`, endpoints: [] } }], 'Add net');
+        }} data-testid="add-intent">+ Net intent</button>
       </details>
       <details>
-        <summary>约束（{design.constraints.length}）</summary>
+        <summary>Constraints ({design.constraints.length})</summary>
         {design.constraints.map((c) => (
           <div key={c.id} className="intent">
             <code>{c.id}</code> {c.type} {'a' in c ? `${c.a} ⟂ ${c.b}` : 'text' in c ? c.text : `max ${c.max_um} µm`}
-            <button className="danger small" onClick={() => apply([{ op: 'remove_constraint', id: c.id }], '删除约束')}>删除</button>
+            <button className="danger small" onClick={() => apply([{ op: 'remove_constraint', id: c.id }], 'Delete constraint')}>Delete</button>
           </div>
         ))}
       </details>
-      <p className="muted">点击画布对象查看属性；点击孔查看导通组。</p>
+      <p className="muted">Click an object on the canvas to see its properties; click a hole to see its conduction group.</p>
     </div>
   );
 }

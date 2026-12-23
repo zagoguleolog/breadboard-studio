@@ -58,10 +58,10 @@ export function clampResizePlan(plan: BoardResizePlan, shape: BoardShape): Board
 export function resizePlanError(plan: BoardResizePlan, shape: BoardShape): string | null {
   const { min, max } = RESIZE_LIMITS.columns;
   if (!Number.isInteger(plan.columns) || plan.columns < min || plan.columns > max) {
-    return `列数必须是 ${min}–${max} 之间的整数（收到 ${JSON.stringify(plan.columns)}）`;
+    return `Columns must be an integer between ${min} and ${max} (got ${JSON.stringify(plan.columns)})`;
   }
   if (!Number.isInteger(plan.rows) || plan.rows < 1 || plan.rows > shape.rows) {
-    return `行数必须是 1–${shape.rows} 之间的整数（收到 ${JSON.stringify(plan.rows)}）`;
+    return `Rows must be an integer between 1 and ${shape.rows} (got ${JSON.stringify(plan.rows)})`;
   }
   return null;
 }
@@ -98,14 +98,14 @@ export function customDefId(sourceId: string, taken: Set<string>): string {
  */
 export function resizeBoardDefinition(source: BoardDefinition, rawPlan: BoardResizePlan, newId: string): BoardDefinition {
   const shape = boardShape(source);
-  if (!shape) throw new Error(`${source.name} 没有「行 × 列」形态的接线块，不能按行列数缩放`);
+  if (!shape) throw new Error(`${source.name} has no rows × columns terminal block, so it cannot be resized by rows and columns`);
   const plan = clampResizePlan(rawPlan, shape);
 
   const def: BoardDefinition = structuredClone(source);
   def.id = newId;
   def.version = source.version + 1;
-  def.variant = '自定义尺寸';
-  def.description = `由 ${source.name}（${source.id}@${source.version}）自定义尺寸派生：${plan.columns} 列 × ${plan.rows} 行${source.render.style === 'perfboard' ? '（整板）' : '（每块）'}。孔距、导通规则与原型号一致。`;
+  def.variant = 'Custom size';
+  def.description = `Custom size derived from ${source.name} (${source.id}@${source.version}): ${plan.columns} columns × ${plan.rows} rows${source.render.style === 'perfboard' ? ' (whole board)' : ' (per block)'}. Hole pitch and connectivity rules match the source model.`;
 
   const pitch = def.pitch_um;
   const oldColumns = shape.columns;

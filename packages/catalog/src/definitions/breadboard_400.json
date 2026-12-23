@@ -3,10 +3,10 @@
   "featured": true,
   "id": "breadboard_400",
   "version": 1,
-  "name": "400 孔面包板（半尺寸）",
+  "name": "400-hole breadboard (half-size)",
   "manufacturer": "generic",
   "model": "BB-400 / half-size solderless breadboard",
-  "description": "30 列 × 10 行接线区（a–e、f–j 各 5 孔一组），上下各两条 25 孔电源轨。电源轨在本型号中整条连续；轨孔相对接线列偏移半个孔距。",
+  "description": "30 columns × 10 terminal rows (a–e and f–j in groups of 5), with two 25-hole power rails on top and bottom. On this model the rails run continuous end to end; rail holes are offset by half a pitch from the terminal columns.",
   "size_um": [82550, 53340],
   "pitch_um": 2540,
   "terminal_blocks": [
@@ -23,7 +23,7 @@
   "render": { "body_color": "#f3f1e9", "edge_color": "#c9c5b6", "hole_color": "#3b3b3b", "label_color": "#6b6b6b", "corner_radius_um": 1500 },
   "geometry_status": "approximate",
   "electrical_status": "approximate",
-  "status_notes": "通用可拼接 BB-400 布局：30 列、a–e/f–j 五孔一组、四条 25 孔电源轨且整条连续。外形按 82.55×53.34 mm 建模，使上下拼接外壳贴合且相邻 j/a 行中心距为 25.40 mm；不同厂商可能不同，电源轨是否分段请用万用表确认后再依赖。",
+  "status_notes": "Generic joinable BB-400 layout: 30 columns, a–e/f–j in groups of five, four continuous 25-hole power rails. Outline modeled at 82.55×53.34 mm so stacked housings mate and adjacent j/a row centers are 25.40 mm apart; vendors vary — confirm with a multimeter whether rails are continuous before relying on that.",
   "sources": [
     { "title": "Generic half-size breadboard dimensions (2.54 mm pitch, 30 columns, 4 × 25-hole rails)", "note": "Common vendor listings agree on 30 columns and 25-hole rails; exact outline varies by vendor." }
   ],

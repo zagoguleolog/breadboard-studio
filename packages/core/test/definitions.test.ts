@@ -83,7 +83,7 @@ describe('configured component rendering', () => {
     expect(inserted.render).toContainEqual(expect.objectContaining({ t: 'rect', fill: '#d8a62a', stroke: '#f5d36a' }));
     expect(empty.render).toContainEqual(expect.objectContaining({ t: 'rect', fill: '#111820', stroke: '#4b5963' }));
     expect(inserted.render).toContainEqual(expect.objectContaining({ t: 'text', text: 'SD' }));
-    expect(empty.render).toContainEqual(expect.objectContaining({ t: 'text', text: '空' }));
+    expect(empty.render).toContainEqual(expect.objectContaining({ t: 'text', text: 'Empty' }));
     expect(empty.render.some((primitive) => JSON.stringify(primitive).includes('$sd_card_'))).toBe(false);
   });
 

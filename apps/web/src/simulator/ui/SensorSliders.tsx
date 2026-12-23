@@ -68,8 +68,8 @@ export function SensorSliders() {
 
   return (
     <section className="sim-section" data-testid="sim-sliders">
-      <div className="sim-section-title">传感器输入</div>
-      {!live && <p className="muted small">运行仿真后拖动才会送进程序。</p>}
+      <div className="sim-section-title">Sensor input</div>
+      {!live && <p className="muted small">Values are sent to the program when you drag after starting the simulation.</p>}
       {controls.map((c) => {
         const key = `${c.componentId}:${c.control.id}`;
         const value = values[key] ?? c.range.default ?? c.range.min;

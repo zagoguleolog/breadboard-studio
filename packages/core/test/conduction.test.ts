@@ -448,7 +448,7 @@ describe('diode: one-way conduction', () => {
     const short = a.results.find((r) => r.code === 'power_ground_short');
     expect(short, 'a forward diode across the supply is a short').toBeDefined();
     expect(short!.message).toContain('d1');
-    expect(short!.suggestion).toContain('限流电阻');
+    expect(short!.suggestion).toContain('current-limiting resistor');
   });
 
   it('does not hide a forward diode short behind a parallel resistor', () => {

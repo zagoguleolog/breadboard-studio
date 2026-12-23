@@ -90,7 +90,7 @@ export function browserSerialLink(options: BrowserSerialOptions): SerialLink {
       const readable = chosen.readable;
       if (!readable) {
         port = null;
-        throw new Error('串口已打开但不可读取');
+        throw new Error('The serial port is open but not readable');
       }
       reader = readable.getReader();
       void pump();
@@ -114,7 +114,7 @@ export function browserSerialLink(options: BrowserSerialOptions): SerialLink {
     },
 
     async pulseReset() {
-      if (!port) throw new Error('还没有连接串口');
+      if (!port) throw new Error('No serial port connected yet');
       await port.setSignals({ dataTerminalReady: false, requestToSend: true });
       await new Promise((resolve) => setTimeout(resolve, holdMs));
       await port.setSignals({ requestToSend: false });

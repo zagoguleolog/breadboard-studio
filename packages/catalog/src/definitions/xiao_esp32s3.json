@@ -1,6 +1,5 @@
 {
   "kind": "component",
-  "featured": true,
   "id": "xiao_esp32s3",
   "version": 1,
   "name": "Seeed XIAO-ESP32-S3",

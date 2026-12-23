@@ -14,7 +14,7 @@ export interface RecoveryResult {
 
 /** 「id@版本（几何/电气）、…」— for disclosure toasts. */
 export function describeDemoted(demoted: DemotedFacet[]): string {
-  return demoted.map((x) => `${x.id}（${x.facet === 'geometry' ? '几何' : '电气'}）`).join('、');
+  return demoted.map((x) => `${x.id} (${x.facet === 'geometry' ? 'geometry' : 'electrical'})`).join(', ');
 }
 
 /**
@@ -36,7 +36,7 @@ export function recoverByExplicitDowngrade(text: string): RecoveryResult | null 
   }
   if (!doc || typeof doc !== 'object' || !doc.embedded_catalog) return null;
   const today = new Date().toISOString().slice(0, 10);
-  const note = `；${today} 显式降级：原值 verified 缺少可追溯 evidence（docs/VERIFICATION.md）`;
+  const note = `; ${today} explicitly downgraded: the original verified value lacks traceable evidence (docs/VERIFICATION.md)`;
   const demoted: DemotedFacet[] = [];
   for (const kind of ['boards', 'components'] as const) {
     for (const def of doc.embedded_catalog[kind] ?? []) {

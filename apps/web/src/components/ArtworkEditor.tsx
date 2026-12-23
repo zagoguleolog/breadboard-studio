@@ -323,7 +323,7 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
-      img.onerror = () => reject(new Error('图片无法解码'));
+      img.onerror = () => reject(new Error('The image could not be decoded'));
       img.src = src;
     });
     const landscape = img.naturalWidth > img.naturalHeight;
@@ -340,9 +340,9 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
     if (!def) return;
     const tagged = tagGroups(render, groups);
     const next: ComponentDefinition = { ...def, render: tagged };
-    const r = st.apply([{ op: 'add_definition', definition: next }], '保存外观');
+    const r = st.apply([{ op: 'add_definition', definition: next }], 'Save appearance');
     if (r.ok) {
-      st.toast('success', `已把 ${modelRef} 的新绘图保存到本项目（${tagged.length} 个图元，${groups.length} 个部件）。要写回元件库，请用“导出定义 JSON”。`);
+      st.toast('success', `Saved the new ${modelRef} drawing to this project (${tagged.length} primitives, ${groups.length} parts). To write it back to the parts library, use “Export definition JSON”.`);
       onClose();
     }
   };
@@ -370,7 +370,7 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
     const next: ComponentDefinition = { ...def, render: tagGroups(render, groups) };
     const checked = validateComponentDefinition(next);
     if (!checked.ok) {
-      st.toast('error', '这份绘图不符合定义 schema，没有写入元件库。', checked.issues.slice(0, 5).map((i) => `${i.path} ${i.message}`));
+      st.toast('error', 'This drawing does not match the definition schema and was not written to the parts library.', checked.issues.slice(0, 5).map((i) => `${i.path} ${i.message}`));
       return;
     }
     flushSave();
@@ -378,18 +378,18 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
       const res = await fetch(WRITEBACK_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(next) });
       const payload = (await res.json().catch(() => ({}))) as { ok?: boolean; path?: string; error?: string };
       if (!res.ok || !payload.ok) {
-        st.toast('error', `写回元件库失败：${payload.error ?? `HTTP ${res.status}`}`);
+        st.toast('error', `Writing back to the parts library failed: ${payload.error ?? `HTTP ${res.status}`}`);
         return;
       }
       const overridden = design.embedded_catalog?.components?.some((d) => `${d.id}@${d.version}` === modelRef);
       st.toast(
         'success',
-        `已写回 ${payload.path}。所有项目都会用这张新绘图；页面会自动重新加载。`,
-        overridden ? ['注意：本项目还内嵌着该型号的自定义绘图，画布会继续用项目里的那份——撤销那次“保存外观”即可改用元件库版本。'] : undefined
+        `Wrote back ${payload.path}. All projects will use this new drawing; the page will reload automatically.`,
+        overridden ? ['Note: this project also embeds a custom drawing for this model, and the canvas will keep using the project copy — undo that “Save appearance” to use the library version.'] : undefined
       );
       onClose();
     } catch (e) {
-      st.toast('error', `写回元件库失败：${(e as Error).message}（只有本地 pnpm dev 才有这个接口）`);
+      st.toast('error', `Writing back to the parts library failed: ${(e as Error).message} (this endpoint only exists under local pnpm dev)`);
     }
   };
 
@@ -397,8 +397,8 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
     return (
       <div className="artwork-layer" data-testid="artwork-editor">
         <div className="artwork-panel">
-          <p>找不到定义 {modelRef}。</p>
-          <button onClick={onClose}>关闭</button>
+          <p>Definition not found: {modelRef}.</p>
+          <button onClick={onClose}>Close</button>
         </div>
       </div>
     );
@@ -421,45 +421,45 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
       <div className="artwork-panel">
         <div className="artwork-head">
           <div>
-            <strong>外观编辑器</strong> <span className="muted">{def.name} · {modelRef} · 单位 mm，坐标为定义局部坐标（未旋转）</span>
+            <strong>Appearance editor</strong> <span className="muted">{def.name} · {modelRef} · units in mm, coordinates are definition-local (unrotated)</span>
           </div>
           <div className="row">
-            <button onClick={exportJson} data-testid="artwork-export">导出定义 JSON</button>
-            <button onClick={save} data-testid="artwork-save" title="只存进当前项目：换项目、导入或应用 DSL 草稿都会失去它">保存到本项目</button>
+            <button onClick={exportJson} data-testid="artwork-export">Export definition JSON</button>
+            <button onClick={save} data-testid="artwork-save" title="Saves to the current project only: switching projects, importing or applying a DSL draft will lose it">Save to project</button>
             {CAN_WRITE_LIBRARY && (
-              <button className="primary" onClick={() => void writeLibrary()} data-testid="artwork-write-library" title="覆盖 packages/catalog/src/definitions/ 里的定义：改一次，所有项目都用新绘图">
-                写回元件库
+              <button className="primary" onClick={() => void writeLibrary()} data-testid="artwork-write-library" title="Overwrite the definition in packages/catalog/src/definitions/: change once and every project uses the new drawing">
+                Write back to library
               </button>
             )}
-            <button onClick={onClose} data-testid="artwork-close">关闭</button>
+            <button onClick={onClose} data-testid="artwork-close">Close</button>
           </div>
         </div>
         <div className="artwork-tools">
-          <button onClick={undo} disabled={!past.length} title="撤销 (⌘Z)" data-testid="artwork-undo">撤销</button>
-          <button onClick={redo} disabled={!future.length} title="重做 (⇧⌘Z)">重做</button>
+          <button onClick={undo} disabled={!past.length} title="Undo (⌘Z)" data-testid="artwork-undo">Undo</button>
+          <button onClick={redo} disabled={!future.length} title="Redo (⇧⌘Z)">Redo</button>
           <span className="sep" />
-          <button onClick={duplicateSelected} disabled={!selected.size} title="复制 (⌘D)" data-testid="artwork-duplicate">复制</button>
-          <button onClick={rotateSelected} disabled={!selected.size} title="旋转 90° (R)" data-testid="artwork-rotate">旋转 90°</button>
-          <button className="danger" onClick={deleteSelected} disabled={!selected.size} title="删除 (Delete)" data-testid="artwork-delete">删除</button>
+          <button onClick={duplicateSelected} disabled={!selected.size} title="Duplicate (⌘D)" data-testid="artwork-duplicate">Duplicate</button>
+          <button onClick={rotateSelected} disabled={!selected.size} title="Rotate 90° (R)" data-testid="artwork-rotate">Rotate 90°</button>
+          <button className="danger" onClick={deleteSelected} disabled={!selected.size} title="Delete (Delete)" data-testid="artwork-delete">Delete</button>
           <span className="sep" />
-          <label className="toggle"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />吸附 0.1 mm</label>
-          <label className="toggle"><input type="checkbox" checked={showPins} onChange={(e) => setShowPins(e.target.checked)} />显示引脚</label>
+          <label className="toggle"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />Snap 0.1 mm</label>
+          <label className="toggle"><input type="checkbox" checked={showPins} onChange={(e) => setShowPins(e.target.checked)} />Show pins</label>
           <span className="sep" />
-          <button onClick={() => fileRef.current?.click()} data-testid="artwork-photo">底图照片…</button>
+          <button onClick={() => fileRef.current?.click()} data-testid="artwork-photo">Reference photo…</button>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { void loadPhoto(e.target.files?.[0]); e.target.value = ''; }} />
           {photo && (
             <>
-              <label className="toggle"><input type="checkbox" checked={photoMode} onChange={(e) => setPhotoMode(e.target.checked)} data-testid="artwork-photo-mode" />拖动底图</label>
-              <label className="field-inline">透明度<input type="range" min={0.1} max={1} step={0.05} value={photo.opacity} onChange={(e) => setPhoto({ ...photo, opacity: Number(e.target.value) })} /></label>
-              <label className="field-inline">底图长边 (mm)<input type="number" step={0.5} value={mm(photo.w >= photo.h ? photo.width_um : (photo.width_um * photo.h) / photo.w)} onChange={(e) => { const long = Math.max(1000, Math.round(Number(e.target.value) * 1000)); setPhoto({ ...photo, width_um: photo.w >= photo.h ? long : Math.round((long * photo.w) / photo.h) }); }} style={{ width: 70 }} data-testid="artwork-photo-size" /></label>
-              <button onClick={() => setPhoto({ ...photo, rot: ((photo.rot + 90) % 360) as 0 })} title="底图旋转 90°" data-testid="artwork-photo-rotate">转底图 90°</button>
-              <button onClick={() => { setPhoto(null); setPhotoMode(false); }}>移除底图</button>
+              <label className="toggle"><input type="checkbox" checked={photoMode} onChange={(e) => setPhotoMode(e.target.checked)} data-testid="artwork-photo-mode" />Drag photo</label>
+              <label className="field-inline">Opacity<input type="range" min={0.1} max={1} step={0.05} value={photo.opacity} onChange={(e) => setPhoto({ ...photo, opacity: Number(e.target.value) })} /></label>
+              <label className="field-inline">Photo long side (mm)<input type="number" step={0.5} value={mm(photo.w >= photo.h ? photo.width_um : (photo.width_um * photo.h) / photo.w)} onChange={(e) => { const long = Math.max(1000, Math.round(Number(e.target.value) * 1000)); setPhoto({ ...photo, width_um: photo.w >= photo.h ? long : Math.round((long * photo.w) / photo.h) }); }} style={{ width: 70 }} data-testid="artwork-photo-size" /></label>
+              <button onClick={() => setPhoto({ ...photo, rot: ((photo.rot + 90) % 360) as 0 })} title="Rotate photo 90°" data-testid="artwork-photo-rotate">Rotate photo 90°</button>
+              <button onClick={() => { setPhoto(null); setPhotoMode(false); }}>Remove photo</button>
             </>
           )}
           <span className="sep" />
-          {builtin && <button onClick={() => { commit(builtin.render.map((p) => ({ ...p }))); setSelected(new Set()); }} title="用内置元件库的绘图替换当前工作副本（保存后生效）">载入内置绘图</button>}
+          {builtin && <button onClick={() => { commit(builtin.render.map((p) => ({ ...p }))); setSelected(new Set()); }} title="Replace the working copy with the built-in library drawing (takes effect after saving)">Load built-in drawing</button>}
           <span className="spacer" />
-          <span className="muted">{groups.length} 个部件 · 已选 {selected.size}</span>
+          <span className="muted">{groups.length} parts · selected {selected.size}</span>
         </div>
         <div className="artwork-main">
           <svg
@@ -532,28 +532,28 @@ export function ArtworkEditor({ modelRef, onClose }: { modelRef: string; onClose
             </g>
           </svg>
           <aside className="artwork-side">
-            <div className="panel-title">部件</div>
+            <div className="panel-title">Parts</div>
             {only ? (
               <>
-                <p className="muted" data-testid="artwork-selected">{only.id} · {only.indices.length} 个图元（{[...new Set(only.indices.map((i) => render[i]!.t))].join('/')}）</p>
+                <p className="muted" data-testid="artwork-selected">{only.id} · {only.indices.length} primitives ({[...new Set(only.indices.map((i) => render[i]!.t))].join('/')})</p>
                 <div className="row">
-                  <label className="field"><span>左 (mm)</span><input type="number" step={0.1} value={mm(only.bounds.x)} onChange={(e) => setOnlyPos(0, Number(e.target.value))} data-testid="artwork-x" /></label>
-                  <label className="field"><span>上 (mm)</span><input type="number" step={0.1} value={mm(only.bounds.y)} onChange={(e) => setOnlyPos(1, Number(e.target.value))} data-testid="artwork-y" /></label>
+                  <label className="field"><span>Left (mm)</span><input type="number" step={0.1} value={mm(only.bounds.x)} onChange={(e) => setOnlyPos(0, Number(e.target.value))} data-testid="artwork-x" /></label>
+                  <label className="field"><span>Top (mm)</span><input type="number" step={0.1} value={mm(only.bounds.y)} onChange={(e) => setOnlyPos(1, Number(e.target.value))} data-testid="artwork-y" /></label>
                 </div>
-                <p className="muted">尺寸 {mm(only.bounds.w)} × {mm(only.bounds.h)} mm</p>
+                <p className="muted">Size {mm(only.bounds.w)} × {mm(only.bounds.h)} mm</p>
               </>
             ) : selected.size > 1 ? (
-              <p className="muted">已选 {selected.size} 个部件；方向键微调（Shift 为 1 mm），R 旋转，⌘D 复制，Delete 删除。</p>
+              <p className="muted">Selected {selected.size} parts; arrow keys nudge (Shift for 1 mm), R rotates, ⌘D duplicates, Delete removes.</p>
             ) : (
-              <p className="muted">点击部件选中，拖动移动；Shift 加选；框选多个；滚轮缩放，Alt+拖动或右键拖动平移。</p>
+              <p className="muted">Click a part to select it, drag to move; Shift adds to selection; box-select several; scroll to zoom, Alt+drag or right-drag to pan.</p>
             )}
-            <div className="panel-title">怎么用</div>
+            <div className="panel-title">How to use</div>
             <ol className="artwork-help">
-              <li>点“底图照片…”放一张实物照片（横向照片会自动转 90° 对齐竖向的定义坐标），把“底图长边 (mm)”改成照片里板子长边的实际尺寸（这块板 {mm(Math.max(bodySize[0], bodySize[1]))} × {mm(Math.min(bodySize[0], bodySize[1]))} mm），勾选“拖动底图”把针脚对到橙色圆圈上，再取消勾选。</li>
-              <li>选中画错的小元件拖到照片上的位置；多余的删掉，缺的用复制补。</li>
-              <li>保存后本项目里所有该型号都用新绘图；“导出定义 JSON”可写回 <code>packages/catalog/src/definitions/</code>。</li>
+              <li>Click “Reference photo…” to load a photo of the real part (landscape photos are rotated 90° automatically to match the portrait definition coordinates), set “Photo long side (mm)” to the real long-side length of the board in the photo (this board is {mm(Math.max(bodySize[0], bodySize[1]))} × {mm(Math.min(bodySize[0], bodySize[1]))} mm), tick “Drag photo” to align the pins with the orange circles, then untick it.</li>
+              <li>Select wrongly drawn small parts and drag them to their positions in the photo; delete extras and duplicate to add missing ones.</li>
+              <li>Once saved, every instance of this model in the project uses the new drawing; “Export definition JSON” can write it back to <code>packages/catalog/src/definitions/</code>.</li>
             </ol>
-            <p className="muted">这里只改外观绘图，不改引脚坐标、外形尺寸或电气数据。</p>
+            <p className="muted">Only the appearance drawing is edited here; pin coordinates, outline size and electrical data are unchanged.</p>
           </aside>
         </div>
       </div>

@@ -129,7 +129,7 @@ class OpError extends Error {
 
 function mustFind<T extends { id: string }>(list: T[], id: string, kind: string): T {
   const x = list.find((i) => i.id === id);
-  if (!x) throw new OpError(`${kind} "${id}" 不存在`);
+  if (!x) throw new OpError(`${kind} "${id}" does not exist`);
   return x;
 }
 
@@ -146,7 +146,7 @@ function takenDefIds(design: DesignDocument, sourceId: string): Set<string> {
 }
 
 function ensureUnlocked(obj: { locked?: boolean; id: string }, what: string): void {
-  if (obj.locked) throw new OpError(`${what} "${obj.id}" 已锁定，先解锁再修改`);
+  if (obj.locked) throw new OpError(`${what} "${obj.id}" is locked; unlock it before editing`);
 }
 
 function allIds(design: DesignDocument): { id: string }[] {
@@ -154,7 +154,7 @@ function allIds(design: DesignDocument): { id: string }[] {
 }
 
 function ensureUniqueId(design: DesignDocument, id: string): void {
-  if (allIds(design).some((o) => o.id === id)) throw new OpError(`ID "${id}" 已被占用`);
+  if (allIds(design).some((o) => o.id === id)) throw new OpError(`ID "${id}" is already in use`);
 }
 
 function nextId(design: DesignDocument, prefix: string): string {
@@ -243,20 +243,20 @@ function pruneDependentReferences(design: DesignDocument, removedOwners: Set<str
 function resolveOpEndpoint(design: DesignDocument, catalog: Catalog, ep: OpEndpoint, exclude: Set<string>): WireEndpoint {
   if ('pin' in ep) {
     const parsed = parseAddress(ep.pin);
-    if (!parsed) throw new OpError(`端点 "${ep.pin}" 格式应为 component.pin`);
+    if (!parsed) throw new OpError(`Endpoint "${ep.pin}" must use the component.pin format`);
     const model = buildModel(design, catalog);
     const pc = model.components.get(parsed.owner);
-    if (!pc) throw new OpError(`元件 "${parsed.owner}" 不存在`);
+    if (!pc) throw new OpError(`Component "${parsed.owner}" does not exist`);
     const pin = pc.pins.find((p) => p.name === parsed.name);
-    if (!pin) throw new OpError(`元件 "${parsed.owner}" 没有引脚 "${parsed.name}"（可用：${pc.pins.map((p) => p.name).join(', ')}）`);
+    if (!pin) throw new OpError(`Component "${parsed.owner}" has no pin "${parsed.name}" (available: ${pc.pins.map((p) => p.name).join(', ')})`);
     if (!pin.hole) return { terminal: ep.pin };
     const own = pinHoleAddress(pin);
     if (own && isSolderableBoard(model, pin.hole.board_id) && !exclude.has(own)) {
-      if (model.holes.get(own)?.wires.length) throw new OpError(`引脚 ${ep.pin} 所在焊盘 ${own} 已经插有导线`);
+      if (model.holes.get(own)?.wires.length) throw new OpError(`Pad ${own} of pin ${ep.pin} already has a wire`);
       return { hole: own };
     }
     const candidates = accessibleHolesForPin(model, pc.instance.id, pin.name).filter((h) => !exclude.has(h));
-    if (!candidates.length) throw new OpError(`引脚 ${ep.pin} 所在孔组没有可用的空闲孔`);
+    if (!candidates.length) throw new OpError(`No free hole is available in the hole group of pin ${ep.pin}`);
     return { hole: candidates[0]! };
   }
   return ep;
@@ -499,14 +499,14 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
   switch (op.op) {
     case 'add_board': {
       const def = catalog.getBoard(op.board.model);
-      if (!def) throw new OpError(`未知面包板型号 ${op.board.model}`);
+      if (!def) throw new OpError(`Unknown board model ${op.board.model}`);
       ensureUniqueId(design, op.board.id);
       const rotation = op.board.rotation_deg ?? 0;
       let position: PointUm = op.board.position_um ?? [0, 0];
       const model = buildModel(design, catalog);
       if (op.board.attach_to) {
         const target = model.boards.get(op.board.attach_to.board_id);
-        if (!target) throw new OpError(`attach_to 引用的面包板 "${op.board.attach_to.board_id}" 不存在`);
+        if (!target) throw new OpError(`Board "${op.board.attach_to.board_id}" referenced by attach_to does not exist`);
         position = attachBoardPosition(target, def, rotation, op.board.attach_to.side, op.board.attach_to.gap_um ?? 0, op.board.attach_to.grid_align ?? true);
       } else if (!op.board.position_um && design.boards.length) {
         position = nextFreePosition(model, def.size_um);
@@ -516,8 +516,8 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'remove_board': {
-      const b = mustFind(design.boards, op.id, '面包板');
-      ensureUnlocked(b, '面包板');
+      const b = mustFind(design.boards, op.id, 'Board');
+      ensureUnlocked(b, 'Board');
       const dependents = design.components.filter((c) => c.placement.kind === 'board' && c.placement.board_id === op.id);
       const owners = new Set([op.id, ...dependents.map((component) => component.id)]);
       const wires = design.wires.filter((wire) => wireBelongsToOwners(wire, owners));
@@ -526,7 +526,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       const programs = programsTargeting(design, owners);
       const bridges = (design.solder_bridges ?? []).filter((s) => addressBelongsTo(s.a, owners) || addressBelongsTo(s.b, owners));
       if ((dependents.length || wires.length || intents.length || constraints.length || programs.length || bridges.length) && !op.cascade) {
-        throw new OpError(`面包板 "${op.id}" 仍被使用：元件 ${dependents.map((d) => d.id).join(', ') || '无'}；导线 ${wires.map((w) => w.id).join(', ') || '无'}；网络意图 ${intents.map((n) => n.id).join(', ') || '无'}；约束 ${constraints.map((c) => c.id).join(', ') || '无'}；程序 ${programs.map((p) => p.id).join(', ') || '无'}；桥接 ${bridges.map((s) => s.id).join(', ') || '无'}。设置 cascade=true 一并清理`);
+        throw new OpError(`Board "${op.id}" is still in use: components ${dependents.map((d) => d.id).join(', ') || 'none'}; wires ${wires.map((w) => w.id).join(', ') || 'none'}; net intents ${intents.map((n) => n.id).join(', ') || 'none'}; constraints ${constraints.map((c) => c.id).join(', ') || 'none'}; programs ${programs.map((p) => p.id).join(', ') || 'none'}; bridges ${bridges.map((s) => s.id).join(', ') || 'none'}. Set cascade=true to remove them as well`);
       }
       for (const d of dependents) changed.add(d.id);
       for (const w of wires) changed.add(w.id);
@@ -539,22 +539,22 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'move_board': {
-      const b = mustFind(design.boards, op.id, '面包板');
-      ensureUnlocked(b, '面包板');
+      const b = mustFind(design.boards, op.id, 'Board');
+      ensureUnlocked(b, 'Board');
       b.position_um = [Math.round(op.position_um[0]), Math.round(op.position_um[1])];
       changed.add(op.id);
       return;
     }
     case 'rotate_board': {
-      const b = mustFind(design.boards, op.id, '面包板');
-      ensureUnlocked(b, '面包板');
+      const b = mustFind(design.boards, op.id, 'Board');
+      ensureUnlocked(b, 'Board');
       b.rotation_deg = op.rotation_deg ?? normalizeRotation(b.rotation_deg + (op.by_deg ?? 90));
       changed.add(op.id);
       return;
     }
     case 'resize_board': {
-      const b = mustFind(design.boards, op.id, '面包板');
-      ensureUnlocked(b, '面包板');
+      const b = mustFind(design.boards, op.id, 'Board');
+      ensureUnlocked(b, 'Board');
       // 尺寸编辑总是从这条派生链的**原型**重新派生：把 id 尾部的 `_custom` /
       // `_custom2` / …（可能叠了好几层）全部剥掉，先在内置目录里找原型，再在
       // 本项目内嵌目录里找。于是同一块板反复调整都是「原型 → `…_custom@原型+1`」，
@@ -567,9 +567,9 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       const embeddedBoards = design.embedded_catalog?.boards ?? [];
       const embeddedSource = embeddedBoards.find((d) => d.id === rootId) ?? embeddedBoards.find((d) => `${d.id}@${d.version}` === b.model);
       const source = builtinSource ?? embeddedSource ?? catalog.getBoard(b.model);
-      if (!source) throw new OpError(`找不到面包板型号 ${b.model}`);
+      if (!source) throw new OpError(`Board model not found: ${b.model}`);
       const shape = boardShape(source);
-      if (!shape) throw new OpError(`${source.name} 没有「行 × 列」形态的接线块，不能按行列数缩放`);
+      if (!shape) throw new OpError(`${source.name} has no rows × columns terminal block, so it cannot be resized by rows and columns`);
       // 越界的行列数直接拒绝，不静默改成别的尺寸（CLI / agent 接口是公开契约）。
       const planError = resizePlanError({ columns: op.columns, rows: op.rows }, shape);
       if (planError) throw new OpError(planError);
@@ -586,7 +586,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       const sourceBlock = source.terminal_blocks[0]!;
       const derivedBlock = def.terminal_blocks[0]!;
       if (def.size_um[0] === source.size_um[0] && def.size_um[1] === source.size_um[1] && def.terminal_blocks.length === source.terminal_blocks.length && derivedBlock.columns === sourceBlock.columns && derivedBlock.rows.length === sourceBlock.rows.length) {
-        throw new OpError('尺寸没有变化');
+        throw new OpError('The size did not change');
       }
       // 裁剪保护：新板上不再存在的孔号若仍被组件锚点 / 导线端点 / 网络意图引用，
       // 拒绝并给出明确孔号 —— 不做静默数据丢失。
@@ -609,7 +609,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
         }
       }
       if (lost.size) {
-        throw new OpError(`裁剪会失去已连接的孔位：${[...lost].sort().join('、')}。先把该孔上的元件或导线移走，或改用更大的尺寸`);
+        throw new OpError(`Shrinking would remove connected holes: ${[...lost].sort().join(', ')}. Move the components or wires off these holes first, or choose a larger size`);
       }
       // 派生 → 内嵌 → 挂上；同一块板之前那份自定义定义（同源派生）已无人引用：移除。
       const emb = design.embedded_catalog ?? {};
@@ -626,7 +626,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
     }
     case 'add_component': {
       const def = catalog.getComponent(op.component.model);
-      if (!def) throw new OpError(`未知元件型号 ${op.component.model}`);
+      if (!def) throw new OpError(`Unknown component model ${op.component.model}`);
       ensureUniqueId(design, op.component.id);
       let placement = op.component.placement;
       if (!placement) {
@@ -639,15 +639,15 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'remove_component': {
-      const c = mustFind(design.components, op.id, '元件');
-      ensureUnlocked(c, '元件');
+      const c = mustFind(design.components, op.id, 'Component');
+      ensureUnlocked(c, 'Component');
       const owners = new Set([op.id]);
       const wires = design.wires.filter((wire) => wireBelongsToOwners(wire, owners));
       const intents = design.net_intents.filter((intent) => intent.endpoints.some((endpoint) => addressBelongsTo(endpoint, owners)));
       const constraints = design.constraints.filter((constraint) => constraint.type === 'isolate' && (addressBelongsTo(constraint.a, owners) || addressBelongsTo(constraint.b, owners)));
       const programs = programsTargeting(design, owners);
       if ((wires.length || intents.length || constraints.length || programs.length) && !op.cascade) {
-        throw new OpError(`元件 "${op.id}" 仍被使用：导线 ${wires.map((w) => w.id).join(', ') || '无'}；网络意图 ${intents.map((n) => n.id).join(', ') || '无'}；约束 ${constraints.map((item) => item.id).join(', ') || '无'}；程序 ${programs.map((p) => p.id).join(', ') || '无'}。设置 cascade=true 一并清理`);
+        throw new OpError(`Component "${op.id}" is still in use: wires ${wires.map((w) => w.id).join(', ') || 'none'}; net intents ${intents.map((n) => n.id).join(', ') || 'none'}; constraints ${constraints.map((item) => item.id).join(', ') || 'none'}; programs ${programs.map((p) => p.id).join(', ') || 'none'}. Set cascade=true to remove them as well`);
       }
       design.wires = design.wires.filter((w) => !wires.includes(w));
       for (const w of wires) changed.add(w.id);
@@ -657,8 +657,8 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'move_component': {
-      const c = mustFind(design.components, op.id, '元件');
-      ensureUnlocked(c, '元件');
+      const c = mustFind(design.components, op.id, 'Component');
+      ensureUnlocked(c, 'Component');
       for (const id of carryAttachedWires(design, catalog, op.id, () => {
         c.placement = op.placement;
       }))
@@ -667,8 +667,8 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'rotate_component': {
-      const c = mustFind(design.components, op.id, '元件');
-      ensureUnlocked(c, '元件');
+      const c = mustFind(design.components, op.id, 'Component');
+      ensureUnlocked(c, 'Component');
       const r = op.rotation_deg ?? normalizeRotation(c.placement.rotation_deg + (op.by_deg ?? 90));
       for (const id of carryAttachedWires(design, catalog, op.id, () => {
         c.placement = { ...c.placement, rotation_deg: r };
@@ -701,8 +701,8 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'remove_wire': {
-      const w = mustFind(design.wires, op.id, '导线');
-      ensureUnlocked(w, '导线');
+      const w = mustFind(design.wires, op.id, 'Wire');
+      ensureUnlocked(w, 'Wire');
       design.wires = design.wires.filter((x) => x.id !== op.id);
       pruneDependentReferences(design, new Set(), new Set([op.id]), changed);
       changed.add(op.id);
@@ -714,30 +714,30 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       const { a, b } = op.bridge;
       const pa = parseAddress(a);
       const pb = parseAddress(b);
-      if (!pa || !pb) throw new OpError(`焊锡桥 "${id}" 的端点须为 board.hole 形如 bb_1.A1`);
+      if (!pa || !pb) throw new OpError(`Solder bridge "${id}" endpoints must be board.hole, e.g. bb_1.A1`);
       const boardA = design.boards.find((x) => x.id === pa.owner);
       const boardB = design.boards.find((x) => x.id === pb.owner);
-      if (!boardA || !boardB) throw new OpError(`焊锡桥 "${id}" 的端点须指向现有板`);
-      if (catalog.getBoard(boardA.model)?.render.style !== 'perfboard' || catalog.getBoard(boardB.model)?.render.style !== 'perfboard') throw new OpError(`焊锡桥 "${id}" 只能焊在洞洞板上`);
-      if (boardA.id !== boardB.id) throw new OpError(`焊锡桥 "${id}" 的两端必须在同一块板上`);
+      if (!boardA || !boardB) throw new OpError(`Solder bridge "${id}" endpoints must point to existing boards`);
+      if (catalog.getBoard(boardA.model)?.render.style !== 'perfboard' || catalog.getBoard(boardB.model)?.render.style !== 'perfboard') throw new OpError(`Solder bridge "${id}" can only be soldered on a perfboard`);
+      if (boardA.id !== boardB.id) throw new OpError(`Both ends of solder bridge "${id}" must be on the same board`);
       // 规格（PERFBOARD_UX R1.3）：只禁止"同一对孔重复桥接"。一个焊盘同时属于两座桥
       // （A1–A2 与 A2–A3 串成一排）是实物上的正常做法，不该被拦。
       const dup = (design.solder_bridges ?? []).some((s) => (s.a === a && s.b === b) || (s.a === b && s.b === a));
-      if (dup) throw new OpError(`焊锡桥 "${id}" 的这一对孔已经被桥接过了`);
+      if (dup) throw new OpError(`Solder bridge "${id}": this pair of holes is already bridged`);
       design.solder_bridges = [...(design.solder_bridges ?? []), { id, a, b, ...(op.bridge.notes ? { notes: op.bridge.notes } : {}) }];
       changed.add(id);
       return;
     }
     case 'remove_solder_bridge': {
-      const s = mustFind(design.solder_bridges ?? [], op.id, '焊锡桥');
-      ensureUnlocked(s, '焊锡桥');
+      const s = mustFind(design.solder_bridges ?? [], op.id, 'Solder bridge');
+      ensureUnlocked(s, 'Solder bridge');
       design.solder_bridges = (design.solder_bridges ?? []).filter((x) => x.id !== op.id);
       changed.add(op.id);
       return;
     }
     case 'update_wire': {
-      const w = mustFind(design.wires, op.id, '导线');
-      if (op.patch.locked === undefined) ensureUnlocked(w, '导线');
+      const w = mustFind(design.wires, op.id, 'Wire');
+      if (op.patch.locked === undefined) ensureUnlocked(w, 'Wire');
       const { from, to, ...rest } = op.patch;
       const used = new Set<string>();
       for (const other of design.wires) if (other.id !== w.id) for (const e of [other.from, other.to]) if (e?.hole) used.add(e.hole);
@@ -751,11 +751,11 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
     }
     case 'update_property': {
       const target = [...design.boards, ...design.components, ...design.wires, ...design.net_intents].find((o) => o.id === op.id);
-      if (!target) throw new OpError(`对象 "${op.id}" 不存在`);
+      if (!target) throw new OpError(`Object "${op.id}" does not exist`);
       const path = op.path.split('.');
       const allowedRoots = ['name', 'notes', 'locked', 'color', 'params', 'config', 'position_um', 'rotation_deg', 'route', 'path_mode', 'waypoints_um', 'endpoints'];
-      if (!allowedRoots.includes(path[0]!)) throw new OpError(`不允许通过 update_property 修改 "${op.path}"`);
-      if (path[0] !== 'locked') ensureUnlocked(target as { locked?: boolean; id: string }, '对象');
+      if (!allowedRoots.includes(path[0]!)) throw new OpError(`"${op.path}" cannot be changed through update_property`);
+      if (path[0] !== 'locked') ensureUnlocked(target as { locked?: boolean; id: string }, 'Object');
       setPath(target as unknown as Record<string, JsonValue>, path, op.value);
       changed.add(op.id);
       return;
@@ -767,13 +767,13 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'remove_net_intent': {
-      mustFind(design.net_intents, op.id, '网络意图');
+      mustFind(design.net_intents, op.id, 'Net intent');
       design.net_intents = design.net_intents.filter((n) => n.id !== op.id);
       changed.add(op.id);
       return;
     }
     case 'update_net_intent': {
-      const n = mustFind(design.net_intents, op.id, '网络意图');
+      const n = mustFind(design.net_intents, op.id, 'Net intent');
       Object.assign(n, stripUndefined(op.patch));
       changed.add(op.id);
       return;
@@ -785,7 +785,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'remove_constraint': {
-      mustFind(design.constraints, op.id, '约束');
+      mustFind(design.constraints, op.id, 'Constraint');
       design.constraints = design.constraints.filter((c) => c.id !== op.id);
       changed.add(op.id);
       return;
@@ -798,9 +798,9 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
     }
     case 'replace_design': {
       const mig = migrateDesign(op.design);
-      if (!mig.ok) throw new OpError(`替换的设计无法载入：${mig.error}`);
+      if (!mig.ok) throw new OpError(`Cannot load the replacement design: ${mig.error}`);
       const v = validateDesignSchema(mig.doc);
-      if (!v.ok || !v.value) throw new OpError(`替换的设计不符合 schema：${v.issues.map((i) => `${i.path} ${i.message}`).join('; ')}`);
+      if (!v.ok || !v.value) throw new OpError(`The replacement design does not match the schema: ${v.issues.map((i) => `${i.path} ${i.message}`).join('; ')}`);
       const next = cloneDesign(v.value);
       design.schema_version = next.schema_version;
       design.catalog_versions = next.catalog_versions;
@@ -824,26 +824,26 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       const p = op.program;
       ensureUniqueId(design, p.id);
       const language = p.language ?? 'studio-ts';
-      if (!(PROGRAM_LANGUAGES as readonly string[]).includes(language)) throw new OpError(`不支持的程序语言 "${language}"（支持：${PROGRAM_LANGUAGES.join(', ')}）`);
-      if (typeof p.source !== 'string') throw new OpError(`程序 "${p.id}" 缺少 source 字符串`);
-      if (!design.components.some((c) => c.id === p.target_component_id)) throw new OpError(`程序 "${p.id}" 的目标元件 "${p.target_component_id}" 不存在`);
+      if (!(PROGRAM_LANGUAGES as readonly string[]).includes(language)) throw new OpError(`Unsupported program language "${language}" (supported: ${PROGRAM_LANGUAGES.join(', ')})`);
+      if (typeof p.source !== 'string') throw new OpError(`Program "${p.id}" is missing the source string`);
+      if (!design.components.some((c) => c.id === p.target_component_id)) throw new OpError(`Target component "${p.target_component_id}" of program "${p.id}" does not exist`);
       const program: ProgramAsset = { id: p.id, name: p.name, target_component_id: p.target_component_id, language, source: p.source, ...(p.entry ? { entry: p.entry } : {}) };
       design.programs = [...(design.programs ?? []), program];
       changed.add(p.id);
       return;
     }
     case 'update_program': {
-      const p = mustFind(design.programs ?? [], op.id, '程序');
+      const p = mustFind(design.programs ?? [], op.id, 'Program');
       const { id: _id, ...rest } = op.patch as Partial<ProgramAsset>;
       const patch = stripUndefined(rest);
-      if (patch.language !== undefined && !(PROGRAM_LANGUAGES as readonly string[]).includes(patch.language)) throw new OpError(`不支持的程序语言 "${patch.language}"（支持：${PROGRAM_LANGUAGES.join(', ')}）`);
-      if (patch.target_component_id !== undefined && !design.components.some((c) => c.id === patch.target_component_id)) throw new OpError(`程序 "${op.id}" 的目标元件 "${patch.target_component_id}" 不存在`);
+      if (patch.language !== undefined && !(PROGRAM_LANGUAGES as readonly string[]).includes(patch.language)) throw new OpError(`Unsupported program language "${patch.language}" (supported: ${PROGRAM_LANGUAGES.join(', ')})`);
+      if (patch.target_component_id !== undefined && !design.components.some((c) => c.id === patch.target_component_id)) throw new OpError(`Target component "${patch.target_component_id}" of program "${op.id}" does not exist`);
       Object.assign(p, patch);
       changed.add(op.id);
       return;
     }
     case 'remove_program': {
-      mustFind(design.programs ?? [], op.id, '程序');
+      mustFind(design.programs ?? [], op.id, 'Program');
       design.programs = (design.programs ?? []).filter((p) => p.id !== op.id);
       if (!design.programs.length) delete design.programs;
       pruneSimulationConfig(design, new Set([op.id]), new Set(), changed);
@@ -851,7 +851,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       return;
     }
     case 'set_simulation_config': {
-      if (typeof op.patch !== 'object' || op.patch === null || Array.isArray(op.patch)) throw new OpError('set_simulation_config 需要一个 patch 对象');
+      if (typeof op.patch !== 'object' || op.patch === null || Array.isArray(op.patch)) throw new OpError('set_simulation_config requires a patch object');
       const cfg: Record<string, unknown> = { ...(design.simulation ?? {}) };
       for (const [key, value] of Object.entries(op.patch)) {
         if (value === undefined) continue;
@@ -859,10 +859,10 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
         else cfg[key] = value;
       }
       const next = cfg as SimulationConfig;
-      if (next.active_program_id !== undefined && !(design.programs ?? []).some((p) => p.id === next.active_program_id)) throw new OpError(`程序 "${next.active_program_id}" 不存在，不能设为启动程序`);
-      if (next.speed !== undefined && !(SIMULATION_SPEEDS as readonly number[]).includes(next.speed)) throw new OpError(`仿真倍速必须是 ${SIMULATION_SPEEDS.join('/')} 之一`);
-      if (next.random_seed !== undefined && (!Number.isInteger(next.random_seed) || next.random_seed < 0)) throw new OpError('random_seed 必须是非负整数');
-      for (const id of next.usb_powered_components ?? []) if (!design.components.some((c) => c.id === id)) throw new OpError(`usb_powered_components 引用的元件 "${id}" 不存在`);
+      if (next.active_program_id !== undefined && !(design.programs ?? []).some((p) => p.id === next.active_program_id)) throw new OpError(`Program "${next.active_program_id}" does not exist and cannot be set as the startup program`);
+      if (next.speed !== undefined && !(SIMULATION_SPEEDS as readonly number[]).includes(next.speed)) throw new OpError(`Simulation speed must be one of ${SIMULATION_SPEEDS.join('/')}`);
+      if (next.random_seed !== undefined && (!Number.isInteger(next.random_seed) || next.random_seed < 0)) throw new OpError('random_seed must be a non-negative integer');
+      for (const id of next.usb_powered_components ?? []) if (!design.components.some((c) => c.id === id)) throw new OpError(`Component "${id}" referenced by usb_powered_components does not exist`);
       if (next.usb_powered_components && !next.usb_powered_components.length) delete next.usb_powered_components;
       if (Object.keys(next).length) design.simulation = next;
       else delete design.simulation;
@@ -872,7 +872,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
     case 'add_definition': {
       const probe = new Catalog();
       const r = probe.addUnknown(op.definition);
-      if (!r.ok) throw new OpError(`元件定义无效：${r.issues.map((i) => `${i.path} ${i.message}`).join('; ')}`);
+      if (!r.ok) throw new OpError(`Invalid definition: ${r.issues.map((i) => `${i.path} ${i.message}`).join('; ')}`);
       const def = r.def;
       const emb = design.embedded_catalog ?? {};
       const ref = `${def.id}@${def.version}`;
@@ -885,12 +885,12 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
     case 'remove_definition': {
       const emb = design.embedded_catalog;
       const inUse = [...design.boards, ...design.components].filter((o) => o.model === op.ref);
-      if (inUse.length) throw new OpError(`定义 ${op.ref} 仍被 ${inUse.map((o) => o.id).join(', ')} 使用`);
-      if (!emb) throw new OpError(`设计中没有内嵌定义 ${op.ref}`);
+      if (inUse.length) throw new OpError(`Definition ${op.ref} is still used by ${inUse.map((o) => o.id).join(', ')}`);
+      if (!emb) throw new OpError(`The design has no embedded definition ${op.ref}`);
       const before = (emb.boards?.length ?? 0) + (emb.components?.length ?? 0);
       emb.boards = (emb.boards ?? []).filter((d) => `${d.id}@${d.version}` !== op.ref);
       emb.components = (emb.components ?? []).filter((d) => `${d.id}@${d.version}` !== op.ref);
-      if ((emb.boards.length + emb.components.length) === before) throw new OpError(`设计中没有内嵌定义 ${op.ref}`);
+      if ((emb.boards.length + emb.components.length) === before) throw new OpError(`The design has no embedded definition ${op.ref}`);
       if (!emb.boards.length) delete emb.boards;
       if (!emb.components.length) delete emb.components;
       if (!emb.boards && !emb.components) delete design.embedded_catalog;
@@ -902,11 +902,11 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
       try {
         plan = planAutoWire(design, catalog, { host: op.host, components: op.components, ...(op.options ?? {}) });
       } catch (e) {
-        if (e instanceof AutoWireError) throw new OpError(`自动布线失败：${e.message}`);
+        if (e instanceof AutoWireError) throw new OpError(`Auto-wiring failed: ${e.message}`);
         throw e;
       }
       if (op.options?.require_all && plan.unresolved.length) {
-        throw new OpError(`自动布线有 ${plan.unresolved.length} 个引脚无法连接（require_all）：${plan.unresolved.map((u) => `${u.component}.${u.pin} ${u.reason}`).join('；')}`);
+        throw new OpError(`Auto-wiring could not connect ${plan.unresolved.length} pin(s) (require_all): ${plan.unresolved.map((u) => `${u.component}.${u.pin} ${u.reason}`).join('; ')}`);
       }
       for (const sub of plan.ops) applyOne(design, catalog, sub, changed);
       if (ctx) {
@@ -917,7 +917,7 @@ function applyOne(design: DesignDocument, catalog: Catalog, op: Op, changed: Set
     }
     default: {
       const unknown = op as { op?: string };
-      throw new OpError(`未知操作 "${unknown.op}"`);
+      throw new OpError(`Unknown operation "${unknown.op}"`);
     }
   }
 }
@@ -961,10 +961,10 @@ export function applyOps(design: DesignDocument, ops: Op[], options: ApplyOption
   const catalog = options.catalog ?? builtinCatalog();
   const previous_hash = designHash(design);
   if (options.expected_revision !== undefined && options.expected_revision !== design.metadata.revision) {
-    return { ok: false, error: { code: 'revision_conflict', message: `期望 revision ${options.expected_revision}，当前为 ${design.metadata.revision}` } };
+    return { ok: false, error: { code: 'revision_conflict', message: `Expected revision ${options.expected_revision}, but the current one is ${design.metadata.revision}` } };
   }
   if (options.expected_hash !== undefined && options.expected_hash !== previous_hash) {
-    return { ok: false, error: { code: 'revision_conflict', message: `期望 hash ${options.expected_hash.slice(0, 12)}…，当前为 ${previous_hash.slice(0, 12)}…` } };
+    return { ok: false, error: { code: 'revision_conflict', message: `Expected hash ${options.expected_hash.slice(0, 12)}…, but the current one is ${previous_hash.slice(0, 12)}…` } };
   }
   const draft = cloneDesign(design);
   const changed = new Set<string>();
@@ -974,7 +974,7 @@ export function applyOps(design: DesignDocument, ops: Op[], options: ApplyOption
     try {
       applyOne(draft, catalogForDesign(draft, catalog), ops[i]!, changed, ctx);
     } catch (e) {
-      if (e instanceof OpError) return { ok: false, error: { code: 'op_failed', message: `第 ${i + 1} 个操作（${ops[i]!.op}）失败：${e.message}`, op_index: i } };
+      if (e instanceof OpError) return { ok: false, error: { code: 'op_failed', message: `Operation ${i + 1} (${ops[i]!.op}) failed: ${e.message}`, op_index: i } };
       throw e;
     }
   }
@@ -984,7 +984,7 @@ export function applyOps(design: DesignDocument, ops: Op[], options: ApplyOption
   draft.metadata.updated_at = (options.now ?? (() => new Date().toISOString()))();
   const schema = validateDesignSchema(draft);
   if (!schema.ok) {
-    return { ok: false, error: { code: 'schema_invalid', message: '修改后的设计不符合 schema', issues: schema.issues.map((i) => ({ path: i.path, message: i.message })) } };
+    return { ok: false, error: { code: 'schema_invalid', message: 'The modified design does not match the schema', issues: schema.issues.map((i) => ({ path: i.path, message: i.message })) } };
   }
   // Playback speed is a live control. Re-routing legacy saved waypoints here
   // would alter the simulation snapshot even though the circuit did not change.
@@ -993,19 +993,19 @@ export function applyOps(design: DesignDocument, ops: Op[], options: ApplyOption
   const analysis = analyzeDesign(draft, catalog);
   if (analysis.hasBlocking && !options.allow_blocking) {
     const blocking = analysis.results.filter((r) => r.blocking);
-    return { ok: false, error: { code: 'blocking_errors', message: `修改后存在 ${blocking.length} 个结构/物理错误，补丁未应用`, results: blocking } };
+    return { ok: false, error: { code: 'blocking_errors', message: `The change would leave ${blocking.length} structural/physical error(s); the patch was not applied`, results: blocking } };
   }
   const results = ctx.notes.length ? sortResults([...analysis.results, ...ctx.notes]) : analysis.results;
   return { ok: true, design: draft, results, changed: [...changed], revision: draft.metadata.revision, hash: designHash(draft), previous_hash, reports: ctx.reports };
 }
 
 export function parsePatch(raw: unknown): { ok: true; patch: Patch } | { ok: false; message: string } {
-  if (typeof raw !== 'object' || raw === null) return { ok: false, message: 'patch 必须是 JSON 对象' };
+  if (typeof raw !== 'object' || raw === null) return { ok: false, message: 'patch must be a JSON object' };
   const o = raw as Record<string, unknown>;
   const ops = Array.isArray(o.ops) ? o.ops : Array.isArray(raw) ? (raw as unknown[]) : null;
-  if (!ops) return { ok: false, message: 'patch 需要 ops 数组' };
+  if (!ops) return { ok: false, message: 'patch requires an ops array' };
   for (const [i, op] of ops.entries()) {
-    if (typeof op !== 'object' || op === null || typeof (op as { op?: unknown }).op !== 'string') return { ok: false, message: `ops[${i}] 缺少 op 字段` };
+    if (typeof op !== 'object' || op === null || typeof (op as { op?: unknown }).op !== 'string') return { ok: false, message: `ops[${i}] is missing the op field` };
   }
   const patch: Patch = { ops: ops as Op[] };
   if (typeof o.expected_revision === 'number') patch.expected_revision = o.expected_revision;

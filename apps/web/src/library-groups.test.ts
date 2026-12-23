@@ -45,9 +45,9 @@ describe('元件库分组（issue #32）', () => {
     const xiao = buildLibraryGroups(defs, { filter: 'xiao', embeddedRefs: noRefs, expanded: noExpanded }).flatMap((g) => ids(g.items));
     expect(xiao).toContain('xiao_esp32s3_sense');
 
-    // 搜索时精选型号仍然排在同类目前面。
+    // Searching still puts featured models ahead within the same category.
     const display = buildLibraryGroups(defs, { filter: 'oled', embeddedRefs: noRefs, expanded: noExpanded }).find((g) => g.key === 'display')!;
-    expect(ids(display.items).indexOf('oled_0_96_ssd1315_i2c')).toBeLessThan(ids(display.items).indexOf('oled_0_96_i2c'));
+    expect(ids(display.items).indexOf('oled_096_iic_v30')).toBeLessThan(ids(display.items).indexOf('oled_0_96_i2c'));
 
     // 命中为空时不留空分组。
     expect(buildLibraryGroups(defs, { filter: 'no_such_part', embeddedRefs: noRefs, expanded: noExpanded })).toEqual([]);

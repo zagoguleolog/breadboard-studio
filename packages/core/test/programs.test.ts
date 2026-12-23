@@ -87,7 +87,7 @@ describe('programs and simulation config (schema 1.1)', () => {
     }
     const refused = applyOps(d, [{ op: 'remove_component', id: 'mcu' }]);
     expect(refused.ok).toBe(false);
-    if (!refused.ok) expect(refused.error.message).toContain('程序 p1');
+    if (!refused.ok) expect(refused.error.message).toContain('programs p1');
     const cascade = applyOps(d, [{ op: 'remove_component', id: 'mcu', cascade: true }]);
     expect(cascade.ok).toBe(true);
     if (cascade.ok) {

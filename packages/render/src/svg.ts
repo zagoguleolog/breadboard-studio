@@ -59,7 +59,7 @@ function legendNodes(model: DesignModel, x: number, y: number): { nodes: SceneNo
   const unverified = [...model.components.values()].filter((c) => c.def.geometry_status !== 'verified' || c.def.electrical_status !== 'verified').map((c) => c.instance.name ?? c.instance.id);
   const rowH = 3.4;
   let cy = y;
-  nodes.push({ t: 'text', x, y: cy, text: `图例：${wires.length} 根导线（线号 = 搭建顺序）`, size: 2.4, fill: '#111827', weight: 'bold' });
+  nodes.push({ t: 'text', x, y: cy, text: `Legend: ${wires.length} wires (number = build order)`, size: 2.4, fill: '#111827', weight: 'bold' });
   cy += rowH + 0.5;
   wires.forEach((rw, i) => {
     const w = rw.instance;
@@ -67,19 +67,19 @@ function legendNodes(model: DesignModel, x: number, y: number): { nodes: SceneNo
     nodes.push({ t: 'text', x: x + 1.5, y: cy - 0.25, text: String(i + 1), size: 1.5, fill: '#111827', anchor: 'middle', weight: 'bold', family: 'monospace' });
     nodes.push({ t: 'line', x1: x + 4, y1: cy - 0.8, x2: x + 10, y2: cy - 0.8, stroke: wireColor(w.color), sw: 1, dash: w.route === 'elevated' ? '2 1' : undefined });
     const from = rw.from?.address ?? '?';
-    const to = rw.to?.address ?? '（草稿）';
+    const to = rw.to?.address ?? '(draft)';
     const len = rw.to ? `${(rw.length_um / 1000).toFixed(1)} mm` : '';
-    nodes.push({ t: 'text', x: x + 12, y: cy, text: `${w.name ?? w.id} · ${w.color}（${w.route === 'elevated' ? '杜邦线' : '硬质跳线'}）· ${from} → ${to} · ${len}`, size: 2, fill: '#1f2937' });
+    nodes.push({ t: 'text', x: x + 12, y: cy, text: `${w.name ?? w.id} · ${w.color} (${w.route === 'elevated' ? 'Dupont wire' : 'rigid jumper'}) · ${from} → ${to} · ${len}`, size: 2, fill: '#1f2937' });
     cy += rowH;
   });
   cy += 1;
-  nodes.push({ t: 'text', x, y: cy, text: '走线长度为图上折线估算，不含插入深度、弯折与连接器余量。', size: 1.8, fill: '#6b7280' });
+  nodes.push({ t: 'text', x, y: cy, text: 'Wire lengths are polyline estimates (no insertion depth, bends or connector slack).', size: 1.8, fill: '#6b7280' });
   cy += rowH;
   if (unverified.length) {
-    nodes.push({ t: 'text', x, y: cy, text: `⚠ 未经实测的模型：${unverified.join('、')}（几何/电气状态见徽标）`, size: 1.8, fill: '#92400e' });
+    nodes.push({ t: 'text', x, y: cy, text: `⚠ Unmeasured models: ${unverified.join(', ')} (see badges for geometry/electrical status)`, size: 1.8, fill: '#92400e' });
     cy += rowH;
   }
-  nodes.push({ t: 'text', x, y: cy, text: '本图为规划图，不代表已验证的电气结果。', size: 1.8, fill: '#6b7280' });
+  nodes.push({ t: 'text', x, y: cy, text: 'Planning drawing only; not a verified electrical result.', size: 1.8, fill: '#6b7280' });
   cy += rowH;
   return { nodes, height: cy - y };
 }

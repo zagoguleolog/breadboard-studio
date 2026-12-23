@@ -248,7 +248,7 @@ test.describe('面包板尺寸编辑（#22）', () => {
     await addFromLibrary(page, 'breadboard_400');
     await page.getByTestId('prop-board-locked').check();
     await page.locator('[data-board="bb_1"] .board-ravine').first().dblclick({ force: true });
-    await expect(page.getByTestId('toast-error')).toContainText('已锁定');
+    await expect(page.getByTestId('toast-error')).toContainText('is locked');
     await expect(page.getByTestId('resize-handle-x-bb_1')).toHaveCount(0);
   });
 });

@@ -46,8 +46,8 @@ describe('焊锡桥接', () => {
   });
 
   it('同一对孔不许重复桥接（顺序无关），但可以串成一排', () => {
-    expect(failure([perfboard, bridge('pb.A1', 'pb.A2'), bridge('pb.A1', 'pb.A2')])).toContain('这一对孔已经被桥接过了');
-    expect(failure([perfboard, bridge('pb.A1', 'pb.A2'), bridge('pb.A2', 'pb.A1')])).toContain('这一对孔已经被桥接过了');
+    expect(failure([perfboard, bridge('pb.A1', 'pb.A2'), bridge('pb.A1', 'pb.A2')])).toContain('this pair of holes is already bridged');
+    expect(failure([perfboard, bridge('pb.A1', 'pb.A2'), bridge('pb.A2', 'pb.A1')])).toContain('this pair of holes is already bridged');
     // A1–A2 + A2–A3：一个焊盘属于两座桥，实物上的正常做法（规格只禁止重复对）
     const chained = analyzeDesign(build([perfboard, bridge('pb.A1', 'pb.A2'), bridge('pb.A2', 'pb.A3')]));
     expect(chained.results.filter((r) => r.severity === 'error')).toEqual([]);
@@ -58,10 +58,10 @@ describe('焊锡桥接', () => {
   it('端点必须是同一块洞洞板上的焊盘', () => {
     const badAddress = tryBuild([perfboard, bridge('pb.A1', 'nope')]);
     expect(badAddress.ok).toBe(false);
-    if (!badAddress.ok) expect(badAddress.error.message).toContain('端点须为');
-    expect(failure([perfboard, breadboard, bridge('bb.a1', 'bb.a2')])).toContain('只能焊在洞洞板上');
-    expect(failure([perfboard, breadboard, bridge('pb.A1', 'bb.a1')])).toContain('只能焊在洞洞板上');
-    expect(failure([perfboard, { op: 'add_board', board: { id: 'pb2', model: 'perfboard_5x7@1', position_um: [90000, 0], rotation_deg: 0 } }, bridge('pb.A1', 'pb2.A1')])).toContain('必须在同一块板上');
+    if (!badAddress.ok) expect(badAddress.error.message).toContain('endpoints must be board.hole');
+    expect(failure([perfboard, breadboard, bridge('bb.a1', 'bb.a2')])).toContain('can only be soldered on a perfboard');
+    expect(failure([perfboard, breadboard, bridge('pb.A1', 'bb.a1')])).toContain('can only be soldered on a perfboard');
+    expect(failure([perfboard, { op: 'add_board', board: { id: 'pb2', model: 'perfboard_5x7@1', position_um: [90000, 0], rotation_deg: 0 } }, bridge('pb.A1', 'pb2.A1')])).toContain('must be on the same board');
   });
 
   it('手改文件里的坏桥：规则报 bridge_bad_endpoint，且不进导通图', () => {

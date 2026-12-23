@@ -73,7 +73,7 @@ export function NetTimeline() {
   if (!shown.length) {
     return (
       <p className="muted small" data-testid="sim-timeline-empty">
-        还没有电平变化。运行程序后，每一条网络的跳变都会画在这里。
+        No level changes yet. Once the program runs, every transition on every net is drawn here.
       </p>
     );
   }
@@ -81,8 +81,8 @@ export function NetTimeline() {
   return (
     <div className="sim-timeline" data-testid="sim-timeline">
       <div className="sim-timeline-scale muted small">
-        最近 {((window.endUs - window.startUs) / 1000).toFixed(0)} ms
-        {dropped > 0 && <span className="sim-timeline-dropped"> · 已丢弃 {dropped} 次跳变（缓冲区上限）</span>}
+        Last {((window.endUs - window.startUs) / 1000).toFixed(0)} ms
+        {dropped > 0 && <span className="sim-timeline-dropped"> · dropped {dropped} transitions (buffer limit)</span>}
       </div>
       {shown.map((netId) => (
         <div className="sim-strip-row" key={netId}>
@@ -90,7 +90,7 @@ export function NetTimeline() {
               next edge, which is the only thing anyone wants to break on here. */}
           <button
             className={`sim-strip-name${breakpoints.includes(netId) ? ' armed' : ''}`}
-            title={breakpoints.includes(netId) ? '取消断点' : '在这条网络下次跳变时暂停'}
+            title={breakpoints.includes(netId) ? 'Remove breakpoint' : 'Pause on the next transition of this net'}
             aria-pressed={breakpoints.includes(netId)}
             onClick={() => useSimulatorStore.getState().toggleBreakpoint(netId)}
             data-testid={`sim-break-${netId}`}
